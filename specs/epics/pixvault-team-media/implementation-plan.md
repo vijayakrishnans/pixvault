@@ -189,7 +189,7 @@ certificate status, serving and CSAM scanning on the custom host.
 - a test hostname on a zone in the Cloudflare account serves a library's files end to end
 - removing the domain stops serving on it
 
-## PV9: developer surface
+## PV9: developer surface ✅
 
 This milestone adds `/api/v1` with generated OpenAPI, scoped API keys, the ImgBed-compatible `/upload` (and
 chunked), WebDAV with per-user app passwords, webhooks, the MCP server, and docs with PicGo, ShareX, uPic and
@@ -202,6 +202,16 @@ satellite configs.
 - contract tests pass for every `/api/v1` endpoint
 - each documented client config uploads successfully in an automated test
 - WebDAV passes a litmus-style suite for the supported subset
+
+**As built (2026-11-29):** library API keys, capped at a role and acting as their maker (PV-49); the image-host
+`/upload` with ShareX, PicGo, uPic and curl configs, each replayed by a test (PV-52); the Developer tab (PV-53);
+WebDAV at `/dav/` with a key as the Basic password, class 1 subset, litmus-style suite (PV-54, PV-55; G113 records
+the move from a dav-worker with app passwords); idempotency replays scoped to the caller (PV-56); the OpenAPI 3.1
+document at `/api/v1/openapi.json` with short `/api/v1/libraries/{lib}` paths and contract tests over every operation
+(PV-57); file events for webhooks with subscriptions in the Developer tab (PV-58); and an MCP server at `/mcp`
+(PV-59). Alongside: in-app notifications so nothing depends on email (PV-51) and BYO storage against a real S3 server
+(PV-50). Stage checks: `browser/pv49-api`, `pv51-ui`, `pv52-api`, `pv53-ui`, `pv54-dav`, `pv57-api`, `pv58-ui`,
+`pv59-mcp`, all passing. Open: G106–G117. Ledger: *Measured*.
 
 ## PV10: import
 
