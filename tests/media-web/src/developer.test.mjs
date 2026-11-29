@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CLIENTS, KEY_PLACEHOLDER, keyRolesFor } from "../../../apps/media-web/src/utils/clientConfigs.js";
+import { CLIENTS, KEY_PLACEHOLDER, keyRolesFor, mcpConfigFor } from "../../../apps/media-web/src/utils/clientConfigs.js";
 import { createClient } from "../../../apps/media-web/src/api/client.js";
 
 const docs = (f) => readFileSync(new URL(`../../../docs/clients/${f}`, import.meta.url), "utf8");
@@ -74,4 +74,9 @@ test("the app offers the file events the server sends, and subscribes through th
   const W = "https://edge/v1/organizations/org_1/webhooks";
   assert.deepEqual(calls.map((x) => `${x.init.method} ${x.url}`), [`GET ${W}/endpoints`, `GET ${W}/endpoints/whe_1/subscriptions`, `POST ${W}/subscriptions`, `DELETE ${W}/subscriptions/whs_1`]);
   assert.deepEqual(JSON.parse(calls[2].init.body), { endpointId: "whe_1", eventType: "file.uploaded" });
+});
+
+test("the MCP config points at /mcp with a bearer placeholder", () => {
+  const c = JSON.parse(mcpConfigFor("https://api.example"));
+  assert.deepEqual(c, { mcpServers: { pixvault: { type: "http", url: "https://api.example/mcp", headers: { Authorization: `Bearer ${KEY_PLACEHOLDER}` } } } });
 });

@@ -269,6 +269,21 @@ describe("api-edge media facade", () => {
     expect(isMediaRoute("/api/v1/upload")).toBe(true);
   });
 
+  it("/mcp (PV-59): a library key only, forwarded as its hash to media-worker's MCP server", async () => {
+    const media = fetcher(() => Response.json({ jsonrpc: "2.0", id: 1, result: {} }));
+    const env = { IDENTITY_WORKER: identity().fetcher, MEDIA_WORKER: media.fetcher, ENVIRONMENT: "test" };
+    const key = "pvk_" + "M".repeat(43);
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" });
+    const ok = await handleMediaRoute(new Request("https://edge/mcp", { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body }), env, "m1", "/mcp");
+    expect(ok.status).toBe(200);
+    expect(media.calls[0]!.url).toBe("https://media.internal/v1/media/mcp");
+    expect(new Headers(media.calls[0]!.init.headers).get("x-actor-subject-id")).toBe(await libraryKeyHash(key));
+    const none = await handleMediaRoute(new Request("https://edge/mcp", { method: "POST", body }), env, "m2", "/mcp");
+    expect(none.status).toBe(401);
+    expect((await handleMediaRoute(new Request("https://edge/mcp"), env, "m3", "/mcp")).status).toBe(405);
+    expect(media.calls).toHaveLength(1);
+  });
+
   it("streams a part's raw bytes through to media-worker", async () => {
     const media = fetcher(() => Response.json({ data: {}, meta: { requestId: "r", cursor: null } }));
     const path = `/v1/organizations/${ORG}/libraries/${LIB}/uploads/ups_1/parts/1`;

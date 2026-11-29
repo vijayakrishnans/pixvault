@@ -492,6 +492,8 @@
     "webhooks": "Webhooks",
     "webhooksIntro": "Send file events to your own systems. Endpoints are made in the team's Org admin (with a signing secret); choose here which file events each one gets. This applies to every library in the team.",
     "noEndpoints": "No webhook endpoints yet.",
-    "openConsole": "Create one in Org admin"
+    "openConsole": "Create one in Org admin",
+    "mcp": "MCP (AI assistants)",
+    "mcpIntro": "Let an AI assistant or agent work with this library through the Model Context Protocol: list, search, link, upload, move and trash files, within the key's role. Add this to your MCP client's config."
   }
 }

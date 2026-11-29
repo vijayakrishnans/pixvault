@@ -69,6 +69,8 @@ const COMPAT_UPLOAD = "/upload";
 // The public API (PV-57): the OpenAPI document, the upload alias, and short paths for a library key's own library.
 const API_OPENAPI = "/api/v1/openapi.json";
 const API_UPLOAD = "/api/v1/upload";
+// The MCP server (PV-59): one library, a library key, JSON-RPC over POST.
+const MCP_PATH = "/mcp";
 const API_LIBRARY_RE = /^\/api\/v1\/libraries\/lib_[0-9a-f]{32}(\/[^?#]*)?$/;
 const MEDIA_NOTIFICATIONS_READ = "/v1/media/notifications/read";
 // Platform operators (media-worker checks media_platform_operators; anyone else gets 404). The abuse intake
@@ -129,6 +131,7 @@ const ALLOWED: ReadonlyArray<[RegExp | string, ReadonlySet<string>]> = [
   [MEDIA_NOTIFICATIONS, new Set(["GET"])],
   [COMPAT_UPLOAD, new Set(["POST"])],
   [API_UPLOAD, new Set(["POST"])],
+  [MCP_PATH, new Set(["POST"])],
   [API_OPENAPI, new Set(["GET"])],
   [API_LIBRARY_RE, new Set(["GET", "POST", "PUT", "PATCH", "DELETE"])],
   [MEDIA_NOTIFICATIONS_READ, new Set(["POST"])],
@@ -183,7 +186,7 @@ export async function handleMediaRoute(
   if (pathname === API_OPENAPI) {
     return new Response(OPENAPI_JSON, { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" } });
   }
-  if (API_LIBRARY_RE.test(pathname)) return handleKeyApi(request, env, requestId, pathname);
+  if (API_LIBRARY_RE.test(pathname) || pathname === MCP_PATH) return handleKeyApi(request, env, requestId, pathname);
 
   // Upload traffic (sessions, parts, commits) has its own budget: a 2 GB file is 60 part requests.
   const family = /\/uploads(\/|$)/.test(pathname) ? "media_upload" : "media";
@@ -287,7 +290,7 @@ async function handleKeyApi(request: Request, env: Env, requestId: string, pathn
       if (value) headers.set(name, value);
     }
     const url = new URL(request.url);
-    const target = new URL(`/v1/media/api${pathname.slice("/api/v1".length)}${url.search}`, "https://media.internal");
+    const target = new URL(pathname === MCP_PATH ? "/v1/media/mcp" : `/v1/media/api${pathname.slice("/api/v1".length)}${url.search}`, "https://media.internal");
     const init: RequestInit = { method: request.method, headers };
     if (BODY_METHODS.has(request.method)) init.body = request.body;
     try {

@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-58._
+_Last updated: 2026-11-29, PV-59._
 
 ## Blocked
 
@@ -146,6 +146,7 @@ _Last updated: 2026-11-29, PV-58._
 | G114 | **WebDAV: no locks, no PROPPATCH, no folder copies, 50 MB per PUT** | macOS Finder mounts read-only (it needs LOCK); clients that set properties get 405; copying a folder gets 403; bigger files must use the app or `/v1`. PROPFIND lists at most 1,000 entries per folder and refuses `Depth: infinity`. | Class 1 subset covering file managers, rclone and sync apps; a Worker buffers each PUT to hash it. | Locks (class 2) if Finder write support is asked for |
 | G115 | **The OpenAPI document covers what a key can do, not the whole app API** | Members, storage, links, collections, comments, notifications and the app's session routes aren't in `/api/v1/openapi.json`. | The document is the public contract for keys, and every operation in it is contract-tested; app routes can change with the app. | Add operations as keys gain them |
 | G116 | **No `share.opened` event, and webhook endpoints are made in Org admin** | Design §4 lists `share.opened`; it isn't sent (public sharing is off in prod until W-5/W-6). Endpoints (URL and secret) are created in the Cirrus console; the app only subscribes them to file events. | The five file events cover what teams automate on; one secret-handling screen (the console's) instead of two. | `share.opened` with public sharing in prod |
+| G117 | **MCP: tools only, stateless, one library per key** | No MCP resources, prompts, SSE streaming or sessions; uploads through MCP are at most 5 MB; no OAuth (the client holds a key). An assistant can be steered by text inside file names (prompt injection), within what the key allows. | Tools cover what assistants need; results label library text as data; the key's cap bounds any misuse, so the docs advise the narrowest key. | OAuth for MCP if clients need it; resources for previews |
 
 ## Closed
 
