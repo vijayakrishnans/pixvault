@@ -46,3 +46,10 @@ test("the client starts, lists, reads and cancels imports", async () => {
   const L = "https://edge/v1/organizations/org_1/libraries/lib_1/imports";
   assert.deepEqual(calls.map((x) => `${x.init.method} ${x.url}`), [`GET ${L}`, `POST ${L}`, `GET ${L}/imp_ab`, `POST ${L}/imp_ab/cancel`]);
 });
+
+test("S3 and WebDAV forms send only their own fields", () => {
+  const src = { endpoint: " https://s3.example.com ", region: "", bucket: "b", prefix: "p/", pathStyle: true, accessKeyId: " AK ", secretAccessKey: "s3cret", url: " https://nas.example.com/dav/ ", username: "me", password: "pw" };
+  const sourceBody = new Function(`${sfc.match(/export function sourceBody\(kind, src, label\) \{[\s\S]*?\n\}/)[0].replace("export ", "")}; return sourceBody;`)();
+  assert.deepEqual(sourceBody("s3", src, "L"), { source: "s3", endpoint: "https://s3.example.com", region: "auto", bucket: "b", prefix: "p/", pathStyle: true, accessKeyId: "AK", secretAccessKey: "s3cret", label: "L" });
+  assert.deepEqual(sourceBody("webdav", src, ""), { source: "webdav", url: "https://nas.example.com/dav/", username: "me", password: "pw", label: "" });
+});

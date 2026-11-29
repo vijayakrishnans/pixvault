@@ -1,14 +1,41 @@
 <!--
-  Importing into a library (PV10, PV-62): start an import from another image host (its backup file plus its address),
-  watch it, cancel it, and read what didn't come over. Managers only (the API answers 404 to anyone else). The
-  backup file is read in the browser only to check it and count its files; it's sent once, with the request.
+  Importing into a library (PV10, PV-62, PV-63): start an import from another image host (its backup file plus its
+  address), an S3-compatible bucket or a WebDAV folder; watch it, cancel it, and read what didn't come over. Managers
+  only (the API answers 404 to anyone else). The backup file is read in the browser only to check it and count its
+  files. Bucket keys and WebDAV passwords are sent once, to be sealed server-side and wiped when the import ends; the
+  form forgets them as soon as they're sent.
 -->
 <template>
   <div class="imports" data-test="imports">
     <div class="pv-card">
       <h3>{{ $t("imports.title") }}</h3>
       <p class="pv-muted small">{{ $t("imports.intro") }}</p>
-      <el-form label-position="top" class="form" @submit.prevent="start">
+      <el-radio-group v-model="kind" class="kinds" data-test="import-kind" @change="fields = {}">
+        <el-radio-button value="backup">{{ $t("imports.kinds.backup") }}</el-radio-button>
+        <el-radio-button value="s3">{{ $t("imports.kinds.s3") }}</el-radio-button>
+        <el-radio-button value="webdav">{{ $t("imports.kinds.webdav") }}</el-radio-button>
+      </el-radio-group>
+      <el-form v-if="kind !== 'backup'" label-position="top" class="form" autocomplete="off" @submit.prevent="startSource">
+        <template v-if="kind === 's3'">
+          <el-form-item :label="$t('storage.endpoint')" :error="fields.endpoint?.[0] ?? ''"><el-input v-model="src.endpoint" placeholder="https://s3.eu-central-1.amazonaws.com" data-test="src-endpoint" /></el-form-item>
+          <el-form-item :label="$t('storage.region')" :error="fields.region?.[0] ?? ''"><el-input v-model="src.region" placeholder="auto" /></el-form-item>
+          <el-form-item :label="$t('storage.bucket')" :error="fields.bucket?.[0] ?? ''"><el-input v-model="src.bucket" data-test="src-bucket" /></el-form-item>
+          <el-form-item :label="$t('imports.prefix')" :error="fields.prefix?.[0] ?? ''"><el-input v-model="src.prefix" placeholder="photos/" /></el-form-item>
+          <el-form-item :label="$t('storage.accessKeyId')" :error="fields.accessKeyId?.[0] ?? ''"><el-input v-model="src.accessKeyId" autocomplete="off" data-test="src-key" /></el-form-item>
+          <el-form-item :label="$t('storage.secretAccessKey')" :error="fields.secretAccessKey?.[0] ?? ''"><el-input v-model="src.secretAccessKey" type="password" show-password autocomplete="new-password" data-test="src-secret" /></el-form-item>
+          <el-checkbox v-model="src.pathStyle">{{ $t("storage.pathStyle") }}</el-checkbox>
+        </template>
+        <template v-else>
+          <el-form-item :label="$t('imports.davUrl')" :error="fields.url?.[0] ?? ''"><el-input v-model="src.url" placeholder="https://nas.example.com/dav/photos/" data-test="src-url" /></el-form-item>
+          <el-form-item :label="$t('imports.davUser')" :error="fields.username?.[0] ?? ''"><el-input v-model="src.username" autocomplete="off" /></el-form-item>
+          <el-form-item :label="$t('imports.davPassword')" :error="fields.password?.[0] ?? ''"><el-input v-model="src.password" type="password" show-password autocomplete="new-password" /></el-form-item>
+        </template>
+        <p class="pv-muted small">{{ $t("imports.readOnly") }}</p>
+        <el-alert v-if="sourceError" type="warning" :closable="false" :title="$t('imports.sourceFailed', { code: sourceError })" data-test="src-error" />
+        <el-form-item :label="$t('imports.label')"><el-input v-model="label" maxlength="100" /></el-form-item>
+        <el-button type="primary" native-type="submit" :loading="busy" :disabled="hasActive" data-test="src-start">{{ $t("imports.start") }}</el-button>
+      </el-form>
+      <el-form v-else label-position="top" class="form" @submit.prevent="start">
         <el-form-item :label="$t('imports.site')" :error="fields.instanceUrl?.[0] ?? ''">
           <el-input v-model="site" :placeholder="$t('imports.sitePlaceholder')" data-test="import-site" />
         </el-form-item>
@@ -56,6 +83,14 @@
 import { ElMessage, ElMessageBox } from "element-plus";
 import { api } from "@/api/client";
 
+export const blankSource = () => ({ endpoint: "", region: "auto", bucket: "", prefix: "", pathStyle: false, accessKeyId: "", secretAccessKey: "", url: "", username: "", password: "" });
+
+/** What the API gets for an S3 or WebDAV import (only that kind's fields). */
+export function sourceBody(kind, src, label) {
+  if (kind === "s3") return { source: "s3", endpoint: src.endpoint.trim(), region: src.region.trim() || "auto", bucket: src.bucket.trim(), prefix: src.prefix.trim(), pathStyle: !!src.pathStyle, accessKeyId: src.accessKeyId.trim(), secretAccessKey: src.secretAccessKey, label };
+  return { source: "webdav", url: src.url.trim(), username: src.username, password: src.password, label };
+}
+
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 
 /** Count the files a host backup lists (as the server will), or null when it isn't one. */
@@ -74,7 +109,7 @@ export function importProgress(stats) {
 export default {
   name: "ImportSettings",
   props: { org: { type: String, required: true }, lib: { type: String, required: true } },
-  data: () => ({ site: "", label: "", backup: null, fileName: "", count: null, fileError: "", fields: {}, busy: false, jobs: [], timer: null }),
+  data: () => ({ kind: "backup", src: blankSource(), sourceError: "", site: "", label: "", backup: null, fileName: "", count: null, fileError: "", fields: {}, busy: false, jobs: [], timer: null }),
   computed: {
     hasActive() {
       return this.jobs.some((j) => j.status === "queued" || j.status === "running");
@@ -86,6 +121,7 @@ export default {
   beforeUnmount() {
     clearTimeout(this.timer);
     this.backup = null;
+    this.src = blankSource();
   },
   methods: {
     async load() {
@@ -136,6 +172,23 @@ export default {
         this.busy = false;
       }
     },
+    async startSource() {
+      this.busy = true;
+      this.fields = {};
+      this.sourceError = "";
+      try {
+        await api.libraries.startImport(this.org, this.lib, sourceBody(this.kind, this.src, this.label.trim()));
+        this.src = blankSource(); // the keys leave the page as soon as they're used
+        this.label = "";
+        await this.load();
+      } catch (e) {
+        if (e.code === "validation_failed") this.fields = e.details?.fields ?? {};
+        else if (e.code === "source_check_failed") this.sourceError = e.details?.code ?? "?";
+        else ElMessage.error(e.message);
+      } finally {
+        this.busy = false;
+      }
+    },
     async cancel(j) {
       try {
         await ElMessageBox.confirm(this.$t("imports.cancelConfirm"), this.$t("imports.cancel"), { type: "warning" });
@@ -166,6 +219,7 @@ export default {
 <style scoped>
 .imports { display: grid; gap: 16px; }
 .form { max-width: 560px; }
+.kinds { margin-bottom: 12px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .hidden { display: none; }
 .mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }

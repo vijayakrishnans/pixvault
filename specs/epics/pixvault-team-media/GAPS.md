@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-62._
+_Last updated: 2026-11-29, PV-63._
 
 ## Blocked
 
@@ -149,6 +149,7 @@ _Last updated: 2026-11-29, PV-62._
 | G117 | **MCP: tools only, stateless, one library per key** | No MCP resources, prompts, SSE streaming or sessions; uploads through MCP are at most 5 MB; no OAuth (the client holds a key). An assistant can be steered by text inside file names (prompt injection), within what the key allows. | Tools cover what assistants need; results label library text as data; the key's cap bounds any misuse, so the docs advise the narrowest key. | OAuth for MCP if clients need it; resources for previews |
 | G118 | **ImgBed import reads public file URLs, from a backup file** | The importer lists files from an ImgBed backup and reads each one from the instance's public `/file/<id>`. Files the instance doesn't serve publicly (blocked, or behind its own auth) fail as `source_403`/`source_404` in the report. There's no import through ImgBed's admin API, so no stored ImgBed token. | Needs no credentials for the old site, so nothing secret is kept; the report lists every file that didn't come over. | An API-token mode, with the token sealed like bucket keys (PV-62+) |
 | G119 | **Imports: 100 MB per file, 20,000 files per job, one job at a time per library** | Bigger files are reported as `too_large`; bigger backups must be split. Since PV-62 the Import tab starts and follows imports. | A Worker holds each file to hash it; pages of 20 keep each step short. | Multipart import for big files if needed |
+| G120 | **S3 and WebDAV imports: no tags, no DNS-time address check, folders capped** | Neither source has tags to bring. WebDAV walks at most 2,000 queued folders and follows only hrefs under the root. As with BYO storage (G94), a public name that resolves to a private address isn't caught before the request. | Workers can't reach private networks anyway; addresses are checked by name and redirects are refused. | — |
 
 ## Closed
 

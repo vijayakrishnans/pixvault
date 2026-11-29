@@ -20,14 +20,19 @@ import type { Step, StepConfig } from "../pipeline/run.js";
 import { handleCreateFolder } from "../handlers/browse.js";
 import { handleCommitUpload, handleCreateUpload, handlePutPart } from "../handlers/uploads.js";
 import { imgbedFileUrl, type ImportItem } from "./source.js";
+import { compatBaseName, compatFolder, mimeFor } from "../handlers/compat.js";
 
 export interface ImportParams {
   jobId: string;
   orgId: string;
   libraryId: string;
-  /** The source's https origin (ImgBed: the instance). */
-  origin: string;
-  manifestKey: string;
+  /** "imgbed" (the default, for runs started before PV-63), or a credentialed source held by storage-worker. */
+  kind?: "imgbed" | "s3" | "webdav";
+  /** ImgBed: the instance's https origin, and the R2 key of the manifest. */
+  origin?: string;
+  manifestKey?: string;
+  /** S3 / WebDAV (PV-63): the source's id in storage-worker. */
+  sourceId?: string;
 }
 
 export const IMPORT_PAGE = 20;
@@ -88,12 +93,71 @@ const codeOf = async (res: Response) => {
   }
 };
 
+/** Where an import reads from: pages of items, and one item's bytes. Reads only. */
+interface Source {
+  page(cursor: string | null): Promise<{ items: ImportItem[]; next: string | null }>;
+  get(item: ImportItem): Promise<Response>;
+  /** Called once the job has ended, however it ended (wipes a source's credentials). */
+  close(): Promise<void>;
+}
+
+function imgbedSource(env: Env, p: ImportParams, sourceFetch: SourceFetch): Source {
+  let items: ImportItem[] | null = null;
+  return {
+    async page(cursor) {
+      if (!items) {
+        const obj = await env.MEDIA_BUCKET!.get(p.manifestKey!);
+        if (!obj) throw new Error("manifest_missing");
+        items = JSON.parse(await new Response(obj.body).text()) as ImportItem[];
+      }
+      const at = cursor ? Number(cursor) : 0;
+      const next = at + IMPORT_PAGE < items.length ? String(at + IMPORT_PAGE) : null;
+      return { items: items.slice(at, at + IMPORT_PAGE), next };
+    },
+    get: (item) => sourceFetch(imgbedFileUrl(p.origin!, item.ref), { method: "GET", redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }),
+    async close() {
+      if (p.manifestKey) await env.MEDIA_BUCKET!.delete(p.manifestKey);
+    },
+  };
+}
+
+/** S3 and WebDAV sources, through storage-worker (the only place their credentials are opened). */
+function storageSource(env: Env, p: ImportParams): Source {
+  const call = (op: string, extra: Record<string, unknown>) =>
+    env.STORAGE_WORKER!.fetch(`https://storage.internal/v1/storage/sources${op}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orgId: p.orgId, libraryId: p.libraryId, sourceId: p.sourceId, ...extra }),
+    });
+  return {
+    async page(cursor) {
+      const res = await call("/list", { cursor });
+      if (!res.ok) {
+        const code = ((await res.json().catch(() => null)) as { error?: { details?: { code?: string }; code?: string } } | null)?.error;
+        throw new Error(`source_${String(code?.details?.code ?? code?.code ?? res.status).replace(/[^A-Za-z0-9_]/g, "").slice(0, 30)}`.toLowerCase());
+      }
+      const d = ((await res.json()) as { data: { items: { ref: string; path: string; size: number }[]; next: string | null } }).data;
+      return {
+        items: d.items.map((i) => {
+          const name = compatBaseName(i.path);
+          return { ref: i.ref, name, folder: compatFolder(i.path.split("/").slice(0, -1).join("/")), tags: [], mime: mimeFor(name), size: i.size, private: false };
+        }),
+        next: d.next,
+      };
+    },
+    get: (item) => call("/get", { ref: item.ref }),
+    async close() {
+      await call("/forget", {});
+    },
+  };
+}
+
 /** Bring one item in. */
-export async function importItem(ctx: Ctx, p: ImportParams, item: ImportItem, sourceFetch: SourceFetch): Promise<Outcome> {
+export async function importItem(ctx: Ctx, p: ImportParams, item: ImportItem, source: Pick<Source, "get">): Promise<Outcome> {
   if (item.size !== null && item.size > IMPORT_MAX_FILE_BYTES) return { failed: "too_large" };
   let res: Response;
   try {
-    res = await sourceFetch(imgbedFileUrl(p.origin, item.ref), { method: "GET", redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    res = await source.get(item);
   } catch {
     return { failed: "unreachable" };
   }
@@ -153,46 +217,56 @@ export async function runImport(env: Env, p: ImportParams, step: Step, now: () =
   const repo = createMediaRepository(executor);
   const job = await repo.getImportJob(p.orgId, p.libraryId, p.jobId);
   if (!job.ok) return "missing";
-  if (job.value.status !== "queued" && job.value.status !== "running") return job.value.status;
-  const ctx: Ctx = { env, repo, events: createEventsRepository(executor), actor: { subjectId: actorFor(job.value.createdBy), subjectType: "user", email: "" }, requestId: `import-${p.jobId}`, now };
-
-  const items = await step.do("manifest", RETRY, async () => {
-    const obj = await env.MEDIA_BUCKET!.get(p.manifestKey);
-    if (!obj) throw new Error("manifest_missing");
-    return JSON.parse(await new Response(obj.body).text()) as ImportItem[];
-  });
+  const source: Source = (p.kind ?? "imgbed") === "imgbed" ? imgbedSource(env, p, sourceFetch) : storageSource(env, p);
+  const end = async (status: "succeeded" | "failed" | "canceled", extra: { error?: string } = {}) => {
+    await step.do(`end-${status}`, RETRY, async () => {
+      if (status !== "canceled") await repo.updateImportJob(p.orgId, p.libraryId, p.jobId, { status, stats, finishedAt: now(), manifestKey: null, ...extra }, now());
+      await source.close().catch(() => undefined);
+      return true;
+    });
+  };
   const stats: ImportStats = { ...job.value.stats, failures: [...job.value.stats.failures] };
+  if (job.value.status !== "queued" && job.value.status !== "running") {
+    await source.close().catch(() => undefined);
+    return job.value.status;
+  }
+  const ctx: Ctx = { env, repo, events: createEventsRepository(executor), actor: { subjectId: actorFor(job.value.createdBy), subjectType: "user", email: "" }, requestId: `import-${p.jobId}`, now };
   await repo.updateImportJob(p.orgId, p.libraryId, p.jobId, { status: "running" }, now());
+  const listsTotal = (p.kind ?? "imgbed") !== "imgbed"; // S3 and WebDAV learn the total as they list
 
   try {
-    for (let page = 0; page * IMPORT_PAGE < items.length; page++) {
+    let cursor: string | null = null;
+    for (let page = 0; ; page++) {
       const current = await repo.getImportJob(p.orgId, p.libraryId, p.jobId);
-      if (current.ok && current.value.status === "canceled") return "canceled";
-      const slice = items.slice(page * IMPORT_PAGE, (page + 1) * IMPORT_PAGE);
-      const results = await step.do(`page-${page}`, RETRY, async () => {
+      if (current.ok && current.value.status === "canceled") {
+        await end("canceled");
+        return "canceled";
+      }
+      const from: string | null = cursor;
+      const r: { next: string | null; results: { ref: string; outcome: Outcome }[] } = await step.do(`page-${page}`, RETRY, async () => {
+        const pg = await source.page(from);
         const out: { ref: string; outcome: Outcome }[] = [];
-        for (const item of slice) out.push({ ref: item.ref, outcome: await importItem(ctx, p, item, sourceFetch) });
-        return out;
+        for (const item of pg.items) out.push({ ref: item.ref, outcome: await importItem(ctx, p, item, source) });
+        return { next: pg.next, results: out };
       });
-      for (const r of results) {
-        if (r.outcome === "imported") stats.imported++;
-        else if (r.outcome === "deduplicated") stats.deduplicated++;
+      if (listsTotal) stats.total += r.results.length;
+      for (const x of r.results) {
+        if (x.outcome === "imported") stats.imported++;
+        else if (x.outcome === "deduplicated") stats.deduplicated++;
         else {
           stats.failed++;
-          if (stats.failures.length < MAX_FAILURES_KEPT) stats.failures.push({ item: r.ref.slice(0, 300), reason: r.outcome.failed });
+          if (stats.failures.length < MAX_FAILURES_KEPT) stats.failures.push({ item: x.ref.slice(0, 300), reason: x.outcome.failed });
         }
       }
       await repo.updateImportJob(p.orgId, p.libraryId, p.jobId, { stats }, now());
+      if (!r.next) break;
+      cursor = r.next;
     }
-    await step.do("finish", RETRY, async () => {
-      await repo.updateImportJob(p.orgId, p.libraryId, p.jobId, { status: "succeeded", stats, finishedAt: now(), manifestKey: null }, now());
-      await env.MEDIA_BUCKET!.delete(p.manifestKey);
-      return true;
-    });
+    await end("succeeded");
     return "succeeded";
   } catch (e) {
-    const code = /^[a-z_]{2,40}$/.test(String((e as Error)?.message)) ? String((e as Error).message) : "import_failed";
-    await repo.updateImportJob(p.orgId, p.libraryId, p.jobId, { status: "failed", stats, error: code, finishedAt: now() }, now());
+    const code = /^[a-z0-9_]{2,40}$/.test(String((e as Error)?.message)) ? String((e as Error).message) : "import_failed";
+    await end("failed", { error: code }).catch(() => undefined);
     return "failed";
   } finally {
     await executor.dispose();

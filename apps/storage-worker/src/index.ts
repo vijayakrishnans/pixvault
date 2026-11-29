@@ -9,6 +9,7 @@ import { createMediaRepository, type StorageBackend } from "@saas/db/media";
 import { S3Error, s3Client, type S3Config } from "@saas/shared/s3";
 import { aadFor, open, parseKek, seal, type BucketSecret } from "./envelope.js";
 import { validateBucket, validateSecret, type BucketInput } from "./endpoint.js";
+import { handleSources } from "./sources.js";
 
 export interface Env {
   ENVIRONMENT?: string;
@@ -113,12 +114,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export async function handle(request: Request, env: Env, baseDeps: Deps = {}): Promise<Response> {
   const url = new URL(request.url);
-  const deps = withDeadline(baseDeps, url.pathname === "/v1/storage/objects" ? OBJECT_TIMEOUT_MS : CHECK_TIMEOUT_MS);
+  const deps = withDeadline(baseDeps, url.pathname === "/v1/storage/objects" || url.pathname === "/v1/storage/sources/get" ? OBJECT_TIMEOUT_MS : CHECK_TIMEOUT_MS);
   const now = deps.now ?? (() => new Date());
   const kek = parseKek(env.STORAGE_KEK);
   if (url.pathname === "/health") return Response.json({ status: kek ? "ok" : "degraded", service: "storage-worker", kek: !!kek });
   if (!env.PLATFORM_DB) return fail(503, "unavailable", "Storage unavailable");
   const allowTest = env.ALLOW_TEST_ENDPOINTS === "true";
+
+  // Import sources (PV-63): S3 buckets and WebDAV folders an import reads from.
+  const sources = await handleSources(request, url, env, kek, deps);
+  if (sources) return sources;
 
   // POST /v1/storage/check { endpoint, region, bucket, prefix, pathStyle, accessKeyId, secretAccessKey }
   if (url.pathname === "/v1/storage/check" && request.method === "POST") {

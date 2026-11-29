@@ -533,6 +533,17 @@
       "name_taken": "同名文件过多",
       "quota_exceeded": "团队存储已满",
       "unsupported_type": "此库不接受该类型"
-    }
+    },
+    "kinds": {
+      "backup": "其他图床",
+      "s3": "S3 存储桶",
+      "webdav": "WebDAV 文件夹"
+    },
+    "prefix": "存储桶中的文件夹（可选）",
+    "davUrl": "文件夹地址",
+    "davUser": "用户名",
+    "davPassword": "密码",
+    "readOnly": "只会读取来源：那里的任何内容都不会被修改或删除。导入期间密钥加密保存，结束后即被清除。",
+    "sourceFailed": "无法用这些设置列出来源（{code}）"
   }
 }

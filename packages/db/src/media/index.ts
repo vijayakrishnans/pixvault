@@ -2,6 +2,8 @@ export type {
   StorageBackendInput,
   ApiKey,
   ImportJob,
+  ImportSourceKind,
+  ImportSourceRow,
   ImportSource,
   ImportStats,
   ImportStatus,

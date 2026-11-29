@@ -196,6 +196,24 @@ export function s3Client(cfg: S3Config, deps: S3Deps = {}) {
         size: Number(m[1]!.match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0),
       }));
     },
+    /**
+     * One page of keys under a prefix, with the marker for the next page (null at the end). ListObjects v1 with a
+     * marker: every S3-compatible service pages it the same way (some v2 continuation implementations don't).
+     */
+    async listPage(prefix: string, marker: string | null, max = 100): Promise<{ items: { key: string; size: number }[]; next: string | null }> {
+      const q: Record<string, string> = { prefix, "max-keys": String(Math.min(1000, Math.max(1, max))) };
+      if (marker) q.marker = marker;
+      const res = await send("GET", objectUrl(cfg, "", q));
+      if (!res.ok) throw await errorOf(res);
+      const xml = await res.text();
+      const items = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)].map((m) => ({
+        key: decodeXml(m[1]!.match(/<Key>([\s\S]*?)<\/Key>/)?.[1] ?? ""),
+        size: Number(m[1]!.match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0),
+      }));
+      const truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
+      const nextMarker = decodeXml(xml.match(/<NextMarker>([\s\S]*?)<\/NextMarker>/)?.[1] ?? "") || items.at(-1)?.key || null;
+      return { items, next: truncated ? nextMarker : null };
+    },
     async createMultipart(key: string, contentType = "application/octet-stream"): Promise<string> {
       const res = await send("POST", objectUrl(cfg, key, { uploads: "" }), { headers: { "content-type": contentType } });
       if (!res.ok) throw await errorOf(res);

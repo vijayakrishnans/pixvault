@@ -9,6 +9,7 @@ import { importPublicId } from "../ids.js";
 import { loadAuthorized } from "./libraries.js";
 import { actorUuid } from "../ids.js";
 import { parseImgbedBackup, publicOrigin } from "../imports/source.js";
+import type { ImportParams } from "../imports/run.js";
 
 /** The largest backup file accepted (metadata only; 20,000 files is a few MB). */
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
@@ -39,7 +40,14 @@ const toPublic = (j: ImportJob): PublicImport => ({
 
 const unavailable = (ctx: Ctx) => errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
 
-/** POST …/imports { source: "imgbed-export" | "host-backup", instanceUrl, backup, label? } */
+/**
+ * POST …/imports
+ *   { source: "imgbed-export" | "host-backup", instanceUrl, backup, label? }
+ *   { source: "s3", endpoint, region?, bucket, prefix?, pathStyle?, accessKeyId, secretAccessKey, label? }
+ *   { source: "webdav", url, username, password, label? }
+ * S3 and WebDAV credentials go straight to storage-worker, which tests the source with a listing (never a write),
+ * seals them and wipes them when the import ends; media-worker never stores them.
+ */
 export async function handleCreateImport(ctx: Ctx, request: Request, orgId: string, libraryId: string): Promise<Response> {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > MAX_BACKUP_BYTES) return errorResponse("too_large", "The backup file is too large", 413, ctx.requestId, { max: MAX_BACKUP_BYTES });
@@ -52,18 +60,33 @@ export async function handleCreateImport(ctx: Ctx, request: Request, orgId: stri
     return validationError(ctx.requestId, { body: ["Must be JSON"] });
   }
   if (!b || typeof b !== "object" || Array.isArray(b)) return validationError(ctx.requestId, { body: ["Must be a JSON object"] });
+  if (b.label !== undefined && (typeof b.label !== "string" || b.label.length > 100)) return validationError(ctx.requestId, { label: ["At most 100 characters"] });
+  const label = typeof b.label === "string" ? b.label.trim() : "";
+  if (b.source === "s3" || b.source === "webdav") return startStorageImport(ctx, orgId, libraryId, b, label);
+
   const fields: Record<string, string[]> = {};
   // "host-backup" is the app's neutral name for the same source (the app ships no upstream names).
-  if (b.source !== "imgbed-export" && b.source !== "host-backup") fields.source = ["Must be imgbed-export (or host-backup)"];
+  if (b.source !== "imgbed-export" && b.source !== "host-backup") fields.source = ["Must be imgbed-export (or host-backup), s3 or webdav"];
   const origin = publicOrigin(b.instanceUrl, ctx.env.ALLOW_TEST_IMPORT_SOURCES === "true");
-  if (!origin) fields.instanceUrl = ["The ImgBed site's address, like https://img.example.com (a public https address)"];
-  if (b.label !== undefined && (typeof b.label !== "string" || b.label.length > 100)) fields.label = ["At most 100 characters"];
+  if (!origin) fields.instanceUrl = ["The old site's address, like https://img.example.com (a public https address)"];
   const parsed = parseImgbedBackup(b.backup);
   if (!parsed.ok) fields.backup = [parsed.error];
   else if (!parsed.items.length) fields.backup = ["The backup lists no files that can be imported"];
   if (Object.keys(fields).length) return validationError(ctx.requestId, fields);
   if (!parsed.ok) return unavailable(ctx);
 
+  const ready = await ready_(ctx, orgId, libraryId);
+  if (ready) return ready;
+  const manifestKey = `org/${orgId}/imports/${crypto.randomUUID()}/manifest.json`;
+  await ctx.env.MEDIA_BUCKET!.put(manifestKey, JSON.stringify(parsed.items), { httpMetadata: { contentType: "application/json" } });
+  const stats: ImportStats = { total: parsed.items.length + parsed.skipped.length, imported: 0, deduplicated: 0, skipped: parsed.skipped.length, failed: 0, failures: parsed.skipped.slice(0, 100) };
+  const job = await ctx.repo.createImportJob({ orgId, libraryId, source: "imgbed-export", sourceRef: origin!, label, stats, manifestKey, createdBy: actorUuid(ctx.actor.subjectId), at: ctx.now() });
+  if (!job.ok) return unavailable(ctx);
+  return launch(ctx, orgId, libraryId, job.value, { kind: "imgbed", origin: origin!, manifestKey });
+}
+
+/** Authorised, a person, bound, and no import already running; or the response that says why not. */
+async function ready_(ctx: Ctx, orgId: string, libraryId: string): Promise<Response | null> {
   const a = await loadAuthorized(ctx, orgId, libraryId, "library.update");
   if (!a.ok) return a.response;
   if (ctx.actor.subjectType !== "user" || ctx.actor.key) return errorResponse("not_found", "Not found", 404, ctx.requestId);
@@ -71,29 +94,46 @@ export async function handleCreateImport(ctx: Ctx, request: Request, orgId: stri
   const active = await ctx.repo.countActiveImports(orgId, libraryId);
   if (!active.ok) return unavailable(ctx);
   if (active.value > 0) return errorResponse("import_running", "An import is already running in this library", 409, ctx.requestId);
+  return null;
+}
 
-  const manifestKey = `org/${orgId}/imports/${crypto.randomUUID()}/manifest.json`;
-  await ctx.env.MEDIA_BUCKET.put(manifestKey, JSON.stringify(parsed.items), { httpMetadata: { contentType: "application/json" } });
-  const stats: ImportStats = { total: parsed.items.length + parsed.skipped.length, imported: 0, deduplicated: 0, skipped: parsed.skipped.length, failed: 0, failures: parsed.skipped.slice(0, 100) };
-  const job = await ctx.repo.createImportJob({
-    orgId,
-    libraryId,
-    source: "imgbed-export",
-    sourceRef: origin!,
-    label: typeof b.label === "string" ? b.label.trim() : "",
-    stats,
-    manifestKey,
-    createdBy: actorUuid(ctx.actor.subjectId),
-    at: ctx.now(),
-  });
-  if (!job.ok) return unavailable(ctx);
+async function launch(ctx: Ctx, orgId: string, libraryId: string, job: ImportJob, params: Omit<ImportParams, "jobId" | "orgId" | "libraryId">): Promise<Response> {
   try {
-    await ctx.env.IMPORT_FILES.create({ id: job.value.id, params: { jobId: job.value.id, orgId, libraryId, origin: origin!, manifestKey } });
+    await ctx.env.IMPORT_FILES!.create({ id: job.id, params: { jobId: job.id, orgId, libraryId, ...params } });
   } catch {
-    await ctx.repo.updateImportJob(orgId, libraryId, job.value.id, { status: "failed", error: "start_failed", finishedAt: ctx.now() }, ctx.now());
+    await ctx.repo.updateImportJob(orgId, libraryId, job.id, { status: "failed", error: "start_failed", finishedAt: ctx.now() }, ctx.now());
     return unavailable(ctx);
   }
-  return successResponse({ import: toPublic(job.value) }, ctx.requestId, 202);
+  return successResponse({ import: toPublic(job) }, ctx.requestId, 202);
+}
+
+async function startStorageImport(ctx: Ctx, orgId: string, libraryId: string, b: Record<string, unknown>, label: string): Promise<Response> {
+  const kind = b.source as "s3" | "webdav";
+  // Authorise before anything is sent anywhere, so a caller can't use this to probe addresses.
+  const ready = await ready_(ctx, orgId, libraryId);
+  if (ready) return ready;
+  if (!ctx.env.STORAGE_WORKER) return unavailable(ctx);
+  const pick = (keys: string[]) => Object.fromEntries(keys.filter((k) => b[k] !== undefined).map((k) => [k, b[k]]));
+  const res = await ctx.env.STORAGE_WORKER.fetch("https://storage.internal/v1/storage/sources", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      orgId,
+      libraryId,
+      createdBy: actorUuid(ctx.actor.subjectId),
+      kind,
+      ...(kind === "s3" ? pick(["endpoint", "region", "bucket", "prefix", "pathStyle", "accessKeyId", "secretAccessKey"]) : pick(["url", "username", "password"])),
+    }),
+  });
+  const body = (await res.json().catch(() => null)) as { data?: { source: { id: string; ref: string } }; error?: { code?: string; details?: { fields?: Record<string, string[]>; code?: string } } } | null;
+  if (res.status === 422) return validationError(ctx.requestId, body?.error?.details?.fields ?? { source: ["Check the settings"] });
+  if (res.status === 409) return errorResponse("source_check_failed", "The source couldn't be listed with these settings", 409, ctx.requestId, { code: body?.error?.details?.code ?? "Unknown" });
+  if (!res.ok || !body?.data) return unavailable(ctx);
+  const src = body.data.source;
+  const stats: ImportStats = { total: 0, imported: 0, deduplicated: 0, skipped: 0, failed: 0, failures: [] };
+  const job = await ctx.repo.createImportJob({ orgId, libraryId, source: kind, sourceRef: src.ref.slice(0, 300), label, stats, manifestKey: null, createdBy: actorUuid(ctx.actor.subjectId), at: ctx.now() });
+  if (!job.ok) return unavailable(ctx);
+  return launch(ctx, orgId, libraryId, job.value, { kind, sourceId: src.id });
 }
 
 /** GET …/imports */
