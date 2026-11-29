@@ -77,7 +77,8 @@
     "ipBlock": "IP block list, one per line",
     "random": "Random-image API",
     "presets": "Transform presets, one per line",
-    "storage": "Storage"
+    "storage": "Storage",
+    "developer": "Developer"
   },
   "members": {
     "title": "Members",
@@ -446,5 +447,38 @@
     "someone": "A teammate",
     "yourLink": "your upload link",
     "review": "waiting for review"
+  },
+  "developer": {
+    "keys": "API keys",
+    "keysIntro": "Keys let scripts and upload clients use this library as you, limited to the role you pick. A key stops working if you lose access.",
+    "label": "Label",
+    "labelHint": "e.g. ShareX on my laptop",
+    "role": "Role",
+    "expires": "Expires",
+    "days": "{n} days",
+    "never": "Never",
+    "create": "Create key",
+    "noKeys": "No keys yet",
+    "key": "Key",
+    "lastUsed": "Last used",
+    "neverUsed": "Never used",
+    "status": "Status",
+    "statuses": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke {prefix}…? Anything using it stops working right away.",
+    "clients": "Upload clients",
+    "clientsIntro": "Point an upload client at this library: copy or download its config, then put your key in it.",
+    "copy": "Copy",
+    "download": "Download",
+    "replaceKey": "Replace {placeholder} with your key.",
+    "newKey": "Your new key",
+    "onceOnly": "Copy it now: it won't be shown again. Anyone with it can use this library as you, within its role.",
+    "done": "Done",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy; select the text and copy it"
   }
 }

@@ -77,7 +77,8 @@
     "ipBlock": "IP 黑名单，每行一个",
     "random": "随机图 API",
     "presets": "图片处理预设，每行一个",
-    "storage": "存储"
+    "storage": "存储",
+    "developer": "开发者"
   },
   "members": {
     "title": "成员",
@@ -446,5 +447,38 @@
     "someone": "一位成员",
     "yourLink": "你的上传链接",
     "review": "等待审核"
+  },
+  "developer": {
+    "keys": "API 密钥",
+    "keysIntro": "密钥让脚本和上传客户端以你的身份使用此库，权限限于你选择的角色。如果你失去访问权限，密钥即失效。",
+    "label": "标签",
+    "labelHint": "例如：我笔记本上的 ShareX",
+    "role": "角色",
+    "expires": "过期",
+    "days": "{n} 天",
+    "never": "永不",
+    "create": "创建密钥",
+    "noKeys": "暂无密钥",
+    "key": "密钥",
+    "lastUsed": "最近使用",
+    "neverUsed": "从未使用",
+    "status": "状态",
+    "statuses": {
+      "active": "有效",
+      "expired": "已过期",
+      "revoked": "已撤销"
+    },
+    "revoke": "撤销",
+    "revokeConfirm": "撤销 {prefix}…？使用它的一切将立即失效。",
+    "clients": "上传客户端",
+    "clientsIntro": "让上传客户端指向此库：复制或下载其配置，然后填入你的密钥。",
+    "copy": "复制",
+    "download": "下载",
+    "replaceKey": "将 {placeholder} 替换为你的密钥。",
+    "newKey": "你的新密钥",
+    "onceOnly": "请立即复制：它不会再次显示。持有它的人可以在其角色范围内以你的身份使用此库。",
+    "done": "完成",
+    "copied": "已复制",
+    "copyFailed": "无法复制，请选中文本后手动复制"
   }
 }

@@ -1,0 +1,22 @@
+# PV-53: PV9, the Developer tab. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-53
+spec:
+  goal: "A Developer tab in each library's settings: create keys (label, role up to your own, expiry), see them by prefix with last use and status, revoke them, and copy or download ready-made ShareX, PicGo, uPic and curl configs with the API host filled in. A new key's secret is shown once in a dialog and never stored in the page or put into the configs."
+  affects:
+    - default/pixvault/media-web
+    - default/pixvault/media-web-tests
+    - apps/media-web/**
+    - tests/media-web/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "the configs the app hands out equal docs/clients with the host filled in, and carry no real key (test)"
+    - "the role choices never exceed the person's role and never include manager (test)"
+    - "on stage, a key is created, its secret shown once, listed by prefix, and revoked from the tab (deployed stage check)"
+    - "on stage, the config shown works with the created key against /upload (deployed stage check)"
+  gates: []

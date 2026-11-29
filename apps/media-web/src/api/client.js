@@ -172,6 +172,10 @@ export function createClient({ base = apiBase(), fetchImpl = (...a) => globalThi
       addComment: (org, id, fileId, body, mentions = []) => request("POST", `${lib(org, id)}/files/${encodeURIComponent(fileId)}/comments`, { body, mentions }),
       updateComment: (org, id, fileId, commentId, patch) => request("PATCH", `${lib(org, id)}/files/${encodeURIComponent(fileId)}/comments/${encodeURIComponent(commentId)}`, patch),
       deleteComment: (org, id, fileId, commentId) => request("DELETE", `${lib(org, id)}/files/${encodeURIComponent(fileId)}/comments/${encodeURIComponent(commentId)}`),
+      // Library API keys (PV9): the secret comes back once, from createApiKey.
+      apiKeys: (org, id) => request("GET", `${lib(org, id)}/api-keys`),
+      createApiKey: (org, id, body) => request("POST", `${lib(org, id)}/api-keys`, body),
+      revokeApiKey: (org, id, keyId) => request("DELETE", `${lib(org, id)}/api-keys/${encodeURIComponent(keyId)}`),
       // Storage (PV7): bucket keys are sent once and never come back.
       storage: (org, id) => request("GET", `${lib(org, id)}/storage`),
       checkBucket: (org, id, bucket) => request("POST", `${lib(org, id)}/storage/check`, bucket),
