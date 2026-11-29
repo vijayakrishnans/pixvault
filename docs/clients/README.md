@@ -64,3 +64,24 @@ Paths are short: `/api/v1/libraries/{libraryId}/files`, `/api/v1/libraries/{libr
 library). Large files use upload sessions: create with the size and SHA-256, `PUT` each part, then commit; a file
 the library already has is created at once without sending bytes. `tests/media-worker/src/contract.test.ts` calls
 every operation and checks the answers against the document.
+
+## Webhooks
+
+Pixvault sends file events to your endpoints: `file.uploaded`, `file.updated` (rename, move, visibility),
+`file.deleted` (`permanent: true` when purged), `file.restored` and `file.flagged` (held or flagged by the safety
+check). Create an endpoint in the team's **Org admin → Webhooks** (you get a signing secret once), then tick the
+events it should get in a library's **Settings → Developer → Webhooks** (managers; applies to the whole team).
+
+Each delivery is a `POST` with JSON:
+
+```json
+{ "id": "…", "type": "file.uploaded", "occurred_at": "2026-11-29T10:00:00.000Z",
+  "data": { "orgId": "org_…", "libraryId": "lib_…", "libraryName": "Brand",
+            "file": { "id": "fil_…", "path": "/in/a.png", "name": "a.png", "folder": "/in", "size": 1234,
+                      "mime": "image/png", "sha256": "…", "visibility": "private", "status": "processing", "version": 1 },
+            "deduplicated": false } }
+```
+
+Verify `X-Webhook-Signature` (`sha256=<hex>`): HMAC-SHA256 with your secret over `` `${X-Webhook-Timestamp}.${body}` ``,
+and reject old timestamps. Payloads never carry file bytes, links, or location data. Failed deliveries are retried
+with backoff (5 tries); an endpoint that keeps failing is disabled.

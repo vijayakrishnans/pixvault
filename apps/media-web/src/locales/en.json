@@ -488,6 +488,10 @@
     "webdavPassword": "Password",
     "webdavPasswordHint": "A key for this library (create one above). Its role decides what the drive can do.",
     "webdavNote": "Deleting moves files to the library's trash. Files up to 50 MB per upload over WebDAV. macOS Finder mounts it read-only (it needs locks, which aren't offered).",
-    "apiRef": "API reference (OpenAPI 3.1): "
+    "apiRef": "API reference (OpenAPI 3.1): ",
+    "webhooks": "Webhooks",
+    "webhooksIntro": "Send file events to your own systems. Endpoints are made in the team's Org admin (with a signing secret); choose here which file events each one gets. This applies to every library in the team.",
+    "noEndpoints": "No webhook endpoints yet.",
+    "openConsole": "Create one in Org admin"
   }
 }

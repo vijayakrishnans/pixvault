@@ -488,6 +488,10 @@
     "webdavPassword": "密码",
     "webdavPasswordHint": "此库的密钥（在上方创建）。其角色决定驱动器能做什么。",
     "webdavNote": "删除会把文件移到库的回收站。通过 WebDAV 每次上传最大 50 MB。macOS 访达以只读方式挂载（它需要锁，而此处不提供）。",
-    "apiRef": "API 参考（OpenAPI 3.1）："
+    "apiRef": "API 参考（OpenAPI 3.1）：",
+    "webhooks": "Webhooks",
+    "webhooksIntro": "将文件事件发送到你自己的系统。端点在团队的组织管理中创建（带签名密钥）；在此选择每个端点接收哪些文件事件。这适用于团队中的所有库。",
+    "noEndpoints": "暂无 Webhook 端点。",
+    "openConsole": "在组织管理中创建"
   }
 }

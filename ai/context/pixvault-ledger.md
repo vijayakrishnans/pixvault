@@ -143,6 +143,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-55: api-edge index lets OPTIONS /dav without Origin past handlePreflight (stage caught it: 204 without DAV header).
 - PV-56: api-edge idempotency `idem:v2` keyed with `callerFingerprint` (bearer hash); no bearer → no replay/store (G103 closed).
 - PV-57: `@saas/contracts/openapi` served at /api/v1/openapi.json; edge `/api/v1/libraries/*` → media-worker `/v1/media/api/libraries/*` → re-route with `deps.keyActor`; `contract.test.ts` covers every operation.
+- PV-58 file webhooks: `file-events.ts` appendEvent (no audit) from uploads/files/uploadlinks/pipeline; Developer tab subscribes org endpoints (console makes endpoints; no subscription UI there).
 
 ## Open risks and deferred items
 

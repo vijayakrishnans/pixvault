@@ -57,3 +57,21 @@ test("the client lists, creates and revokes keys", async () => {
   assert.deepEqual(calls.map((x) => `${x.init.method} ${x.url}`), [`GET ${L}`, `POST ${L}`, `DELETE ${L}/key_ab`]);
   assert.deepEqual(JSON.parse(calls[1].init.body), { role: "uploader", label: "x", expiresInDays: 90 });
 });
+
+test("the app offers the file events the server sends, and subscribes through the org webhooks API", async () => {
+  const sfc = readFileSync(new URL("../../../apps/media-web/src/components/DeveloperSettings.vue", import.meta.url), "utf8");
+  const types = JSON.parse(sfc.match(/export const FILE_EVENT_TYPES = (\[[^\]]*\])/)[1].replace(/"/g, '"'));
+  const server = readFileSync(new URL("../../../apps/media-worker/src/file-events.ts", import.meta.url), "utf8");
+  const serverTypes = JSON.parse(server.match(/FILE_EVENT_TYPES = (\[[^\]]*\]) as const/)[1]);
+  assert.deepEqual(types, serverTypes);
+  const calls = [];
+  const fetchImpl = async (url, init) => (calls.push({ url, init }), new Response(JSON.stringify({ data: {} }), { status: 200 }));
+  const c = createClient({ base: "https://edge", fetchImpl, token: () => "tok" });
+  await c.orgs.webhookEndpoints("org_1");
+  await c.orgs.webhookSubscriptions("org_1", "whe_1");
+  await c.orgs.subscribeWebhook("org_1", "whe_1", "file.uploaded");
+  await c.orgs.unsubscribeWebhook("org_1", "whs_1");
+  const W = "https://edge/v1/organizations/org_1/webhooks";
+  assert.deepEqual(calls.map((x) => `${x.init.method} ${x.url}`), [`GET ${W}/endpoints`, `GET ${W}/endpoints/whe_1/subscriptions`, `POST ${W}/subscriptions`, `DELETE ${W}/subscriptions/whs_1`]);
+  assert.deepEqual(JSON.parse(calls[2].init.body), { endpointId: "whe_1", eventType: "file.uploaded" });
+});
