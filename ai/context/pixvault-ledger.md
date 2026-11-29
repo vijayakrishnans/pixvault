@@ -146,6 +146,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-58 file webhooks: `file-events.ts` appendEvent (no audit) from uploads/files/uploadlinks/pipeline; Developer tab subscribes org endpoints (console makes endpoints; no subscription UI there).
 - PV-59 MCP: edge `/mcp` → media-worker `/v1/media/mcp` (`handlers/mcp.ts`, TOOLS over existing handlers, stateless JSON-RPC, protocol 2025-06-18).
 - PV9 ✅ 2026-11-29 (PV-60 closes it). Next: PV10 import (PV8 waits for the domain, W-6).
+- PV-61 import: `imports/source.ts` (parseImgbedBackup, publicOrigin), `imports/run.ts` (runImport, importItem via upload handlers as creator), ImportFilesWorkflow (IMPORT_FILES), `handlers/imports.ts`; migration 310; index op addTags + pipeline tag merge.
 
 ## Open risks and deferred items
 

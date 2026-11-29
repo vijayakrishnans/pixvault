@@ -1,0 +1,31 @@
+# PV-61: PV10, the import framework and ImgBed backups. Minted under milestone PV10; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-61
+spec:
+  goal: "One-way import from an ImgBed instance: a manager gives the instance's address and its backup file; ImportFilesWorkflow downloads each listed file with GETs only (public https origin, no redirects, size cap, deadline) and brings it in through the app's upload path as that manager, reproducing folders, names and tags, marking blocked files private, skipping external links, counting dedup and failures in a report; resumable, re-runnable without duplicates, cancelable, one per library."
+  affects:
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/db-migrate
+    - default/pixvault/db
+    - default/pixvault/db-tests
+    - default/pixvault/media-worker-tests
+    - default/pixvault/api-edge-tests
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - packages/db/**
+    - tests/media-worker/**
+    - tests/api-edge/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "importing a generated ImgBed fixture instance reproduces its folders, tags and files (test)"
+    - "the import never writes to the source: every request to it is a GET for /file/ on its origin (asserted against a recording fake)"
+    - "re-running an import brings nothing in twice; a name taken by a different file gets a number; cancel stops it (test)"
+    - "unsafe source addresses, non-backups, non-managers and a second concurrent import are refused (test)"
+    - "the pipeline keeps imported tags (test)"
+  gates: []

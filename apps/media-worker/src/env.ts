@@ -29,6 +29,10 @@ export interface Env {
   STORAGE_WORKER?: Fetcher;
   /** MigrateStorageWorkflow (PV-47): moving a library's files between stores. */
   MIGRATE_STORAGE?: Workflow<import("./storage/migrate.js").MigrationParams>;
+  /** ImportFilesWorkflow (PV-61): one-way imports into a library. */
+  IMPORT_FILES?: Workflow<import("./imports/run.js").ImportParams>;
+  /** Tests only: let import sources be http or local addresses. No deployed environment sets it. */
+  ALLOW_TEST_IMPORT_SOURCES?: string;
   /** "on" | "off": public files, share links, upload links, galleries (off in prod until W-5/W-6; see sharing.ts). */
   PUBLIC_SHARING?: string;
 }

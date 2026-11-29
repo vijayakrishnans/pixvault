@@ -5,6 +5,7 @@ import type {
   ShareLink,
   UploadLink,
   ApiKey,
+  ImportJob,
   MediaNotification,
   UploadLinkLimits,
   AbuseCase,
@@ -99,6 +100,31 @@ function toStorageBackend(row: Row): StorageBackend {
     lastCheckAt: row.last_check_at == null ? null : String(row.last_check_at),
     lastError: row.last_error == null ? null : String(row.last_error),
     ...(row.created_at == null ? {} : { createdAt: String(row.created_at) }),
+  };
+}
+
+function toImportJob(r: Row): ImportJob {
+  let stats: ImportJob["stats"] = { total: 0, imported: 0, deduplicated: 0, skipped: 0, failed: 0, failures: [] };
+  try {
+    stats = { ...stats, ...(JSON.parse(String(r.stats_json ?? "{}")) as Partial<ImportJob["stats"]>) };
+  } catch {
+    /* keep zeros */
+  }
+  return {
+    id: String(r.id),
+    orgId: String(r.org_id),
+    libraryId: String(r.library_id),
+    source: String(r.source) as ImportJob["source"],
+    sourceRef: String(r.source_ref ?? ""),
+    label: String(r.label ?? ""),
+    status: String(r.status) as ImportJob["status"],
+    stats,
+    manifestKey: r.manifest_key == null ? null : String(r.manifest_key),
+    error: r.error == null ? null : String(r.error),
+    createdBy: String(r.created_by),
+    createdAt: String(r.created_at),
+    updatedAt: String(r.updated_at),
+    finishedAt: r.finished_at == null ? null : String(r.finished_at),
   };
 }
 
@@ -818,6 +844,72 @@ export function createMediaRepository(executor: SqlExecutor): MediaRepository {
         return { ok: true, value: true };
       } catch {
         return internal("Failed to retire the storage backend");
+      }
+    },
+
+    async createImportJob(input) {
+      try {
+        const id = crypto.randomUUID();
+        const r = await executor.execute<Row>(
+          `INSERT INTO media_import_jobs (id, org_id, library_id, source, source_ref, label, status, stats_json, manifest_key, created_by, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, 'queued', $7, $8, $9, $10, $10) RETURNING *`,
+          [id, input.orgId, input.libraryId, input.source, input.sourceRef, input.label, JSON.stringify(input.stats), input.manifestKey, input.createdBy, input.at.toISOString()],
+        );
+        return { ok: true, value: toImportJob(r.rows[0]!) };
+      } catch {
+        return internal("Failed to create the import");
+      }
+    },
+
+    async getImportJob(orgId, libraryId, id) {
+      try {
+        const r = await executor.execute<Row>(`SELECT * FROM media_import_jobs WHERE id = $1 AND org_id = $2 AND library_id = $3`, [id, orgId, libraryId]);
+        if (r.rowCount === 0) return { ok: false, error: { kind: "not_found", entity: "import_job" } };
+        return { ok: true, value: toImportJob(r.rows[0]!) };
+      } catch {
+        return internal("Failed to read the import");
+      }
+    },
+
+    async listImportJobs(orgId, libraryId) {
+      try {
+        const r = await executor.execute<Row>(`SELECT * FROM media_import_jobs WHERE org_id = $1 AND library_id = $2 ORDER BY created_at DESC LIMIT 50`, [orgId, libraryId]);
+        return { ok: true, value: r.rows.map(toImportJob) };
+      } catch {
+        return internal("Failed to list imports");
+      }
+    },
+
+    async countActiveImports(orgId, libraryId) {
+      try {
+        const r = await executor.execute<Row>(`SELECT COUNT(*) AS n FROM media_import_jobs WHERE org_id = $1 AND library_id = $2 AND status IN ('queued', 'running')`, [orgId, libraryId]);
+        return { ok: true, value: Number(r.rows[0]?.n ?? 0) };
+      } catch {
+        return internal("Failed to count imports");
+      }
+    },
+
+    async updateImportJob(orgId, libraryId, id, patch, at) {
+      try {
+        const sets: string[] = ["updated_at = $4"];
+        const params: unknown[] = [id, orgId, libraryId, at.toISOString()];
+        const add = (col: string, v: unknown) => {
+          params.push(v);
+          sets.push(`${col} = $${params.length}`);
+        };
+        if (patch.status !== undefined) add("status", patch.status);
+        if (patch.stats !== undefined) add("stats_json", JSON.stringify(patch.stats));
+        if (patch.error !== undefined) add("error", patch.error);
+        if (patch.finishedAt !== undefined) add("finished_at", patch.finishedAt ? patch.finishedAt.toISOString() : null);
+        if (patch.manifestKey !== undefined) add("manifest_key", patch.manifestKey);
+        const r = await executor.execute<Row>(
+          `UPDATE media_import_jobs SET ${sets.join(", ")} WHERE id = $1 AND org_id = $2 AND library_id = $3 AND status IN ('queued', 'running') RETURNING *`,
+          params,
+        );
+        if (r.rowCount === 0) return this.getImportJob(orgId, libraryId, id);
+        return { ok: true, value: toImportJob(r.rows[0]!) };
+      } catch {
+        return internal("Failed to update the import");
       }
     },
 

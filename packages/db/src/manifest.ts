@@ -282,5 +282,14 @@ export const manifest: MigrationManifest = {
       description:
         "In-app notifications (PV-51): mentions, library roles and upload-link arrivals",
     },
+    {
+      id: "310_media_import_jobs",
+      context: "media",
+      path: "310_media_import_jobs/up.sql",
+      checksum:
+        "b7f539088de224a9c297d3eaf074422be5880fa0a71c97876ec61b8a5482bd4f",
+      description:
+        "Imports (PV10): source reference, manifest, error and finish time on media_import_jobs",
+    },
   ],
 };

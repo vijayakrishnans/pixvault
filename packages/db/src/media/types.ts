@@ -224,6 +224,12 @@ export interface MediaRepository {
   /** Count one download if the link is live and under its limit; false when the limit is reached. */
   consumeShareDownload(id: string, at: Date): Promise<MediaResult<boolean>>;
   // upload links (PV6)
+  createImportJob(input: { orgId: string; libraryId: string; source: ImportSource; sourceRef: string; label: string; stats: ImportStats; manifestKey: string; createdBy: string; at: Date }): Promise<MediaResult<ImportJob>>;
+  getImportJob(orgId: string, libraryId: string, id: string): Promise<MediaResult<ImportJob>>;
+  listImportJobs(orgId: string, libraryId: string): Promise<MediaResult<ImportJob[]>>;
+  countActiveImports(orgId: string, libraryId: string): Promise<MediaResult<number>>;
+  /** Update a job unless it already ended (a canceled job stays canceled). Returns the row as it now is. */
+  updateImportJob(orgId: string, libraryId: string, id: string, patch: { status?: ImportStatus; stats?: ImportStats; error?: string | null; finishedAt?: Date | null; manifestKey?: string | null }, at: Date): Promise<MediaResult<ImportJob>>;
   addNotifications(inputs: NotificationInput[]): Promise<MediaResult<number>>;
   /** Newest first, created after `since`, before the `before` cursor if given. */
   listNotifications(recipient: string, since: Date, before: string | null, limit: number): Promise<MediaResult<MediaNotification[]>>;
@@ -253,6 +259,35 @@ export interface UploadLinkLimits {
   maxTotalBytes: number;
   /** MIME patterns like "image/*" or "application/pdf"; empty means any type the library allows. */
   allowedTypes: string[];
+}
+
+/** An import job (PV10). */
+export type ImportSource = "imgbed-export" | "telegram" | "discord" | "hf" | "webdav" | "s3";
+export type ImportStatus = "queued" | "running" | "succeeded" | "failed" | "canceled";
+export interface ImportStats {
+  total: number;
+  imported: number;
+  deduplicated: number;
+  skipped: number;
+  failed: number;
+  /** Up to 100 failures: the source's id for the file and a short reason code. */
+  failures: { item: string; reason: string }[];
+}
+export interface ImportJob {
+  id: string;
+  orgId: string;
+  libraryId: string;
+  source: ImportSource;
+  sourceRef: string;
+  label: string;
+  status: ImportStatus;
+  stats: ImportStats;
+  manifestKey: string | null;
+  error: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  finishedAt: string | null;
 }
 
 /** An in-app notification (PV-51). `data` is display text only. */

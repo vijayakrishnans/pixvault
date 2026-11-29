@@ -84,6 +84,9 @@ describe("api-edge media facade", () => {
     [`/v1/organizations/${ORG}/libraries/${LIB}/files/fil_1/comments`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/activity`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/api-keys`],
+    [`/v1/organizations/${ORG}/libraries/${LIB}/imports`],
+    [`/v1/organizations/${ORG}/libraries/${LIB}/imports/imp_${"5".repeat(32)}`],
+    [`/v1/organizations/${ORG}/libraries/${LIB}/imports/imp_${"5".repeat(32)}/cancel`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/api-keys/key_${"3".repeat(32)}`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/files/fil_1/comments/cmt_1`],
   ])("routes %s to media-worker, not the project or org facades", (path) => {
