@@ -235,7 +235,7 @@ duplicate, and the Import tab starts and follows imports (PV-62). Stage: `browse
 public https site). Not on stage: a WebDAV or S3 import from Pixvault itself, since Workers can't fetch another Worker
 of the same account on workers.dev (G121). Open: G118–G122. Ledger: *Measured*.
 
-## PV11: prod and launch
+## PV11: prod and launch (built; prod smoke waits for W-6)
 
 This milestone adds prod hardening, the usage page, plans and quotas through Cirrus billing, help docs, the
 abuse, terms and privacy pages, and the OpenProduct listing. Public sharing turns on in prod only now, after PV4.
@@ -243,6 +243,13 @@ abuse, terms and privacy pages, and the OpenProduct listing. Public sharing turn
 **Done when**
 - the prod smoke passes: sign up → invite a teammate → create a library → upload via the app and via the PicGo
   config → share link → custom transform → the teammate comments live → delete and restore
+
+**As built (2026-11-29):** plans and quotas from Cirrus billing, with bring-your-own storage as a plan feature, and the
+Usage page (PV-65); Help, Terms and Privacy as public pages (PV-66; terms and privacy are open-source notices, G124);
+the platform admin screen for operators (PV-67); credential key rotation (PV-68); and prod readiness (PV-69). The smoke
+above is `tests/e2e/smoke.mjs`: **9/9 on stage**. On prod it can't run yet, because sign-in needs an emailed code and
+prod sends no email until the domain exists (W-6, G125); prod configuration and headers were checked instead
+(`docs/ops/prod-readiness.md`). Public sharing stays off in prod until W-5 and W-6. Ledger: *Measured* (stage).
 
 ## Sequencing note
 

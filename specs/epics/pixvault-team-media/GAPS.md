@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-68._
+_Last updated: 2026-11-29, PV-69 (PV11 built)._
 
 ## Blocked
 
@@ -151,6 +151,8 @@ _Last updated: 2026-11-29, PV-68._
 | G122 | **Chunked ImgBed files aren't imported** | Files an old host stored in pieces (`IsChunked`, large Telegram/Discord uploads) are reported as `chunked`. | Reassembling needs the chunk list and every piece's channel; rare for images. | If teams need it |
 | G123 | **New media entitlements reach existing orgs at their next plan change** | billing-worker materialises entitlements when a plan is assigned; orgs already subscribed don't have the media rows yet. | media-worker falls back to the plan's defaults (MEDIA_PLAN_LIMITS by plan code), which are the same values, so nothing differs in practice. | A one-off re-materialise if values ever diverge |
 | G124 | **Terms and privacy are open-source notices, not reviewed legal text** | They say what the service does and what isn't allowed, but haven't been reviewed by a lawyer, and name no grievance officer. | The project is open source for now (the user's decision, W-1/W-2 deferred). | W-1 and W-2 before any commercial launch |
+| G125 | **The prod smoke can't run yet** | Signing in on prod needs an emailed code, and prod sends no email until the domain exists. The smoke passes 9/9 on stage. | Prod configuration and headers checked by hand (`docs/ops/prod-readiness.md`). | W-6 (domain, then email) |
+| G126 | **No OpenProduct listing** | The plan's listing step isn't done. | It's an outward-facing publication: it waits for the user's go-ahead and the product domain. | After W-6, with the user |
 
 ## Closed
 

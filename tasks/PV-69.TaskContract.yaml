@@ -1,0 +1,19 @@
+# PV-69: PV11, prod readiness and the smoke. Minted under milestone PV11; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-69
+spec:
+  goal: "Prod readiness for PV11: the plan's smoke path as a committed script (tests/e2e/smoke.mjs) passing 9/9 on stage, a checked list of prod configuration and edge security (docs/ops/prod-readiness.md), and PV11 marked built with the prod smoke waiting on the domain and email (W-6)."
+  affects:
+    - tests/e2e/**
+    - docs/ops/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "the smoke (sign up, invite, library, app and PicGo uploads, share link, transform, live comment, delete and restore) passes 9/9 on stage"
+    - "prod configuration and headers are checked and recorded in docs/ops/prod-readiness.md"
+    - "implementation-plan records PV11 as built, with the prod smoke waiting on W-6"
+  gates: []

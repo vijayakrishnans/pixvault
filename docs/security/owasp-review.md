@@ -288,6 +288,9 @@ Each PR says which of these it touches and what it did:
 - **A02:** stored credentials can move to a new key with no window where anything stops opening; each value records its key id; after promotion the old key is removed and nothing sealed with it remains. Key values are generated and used from a file only the operator can read, never printed or read back.
 - **A01/A09:** the sweep runs only for platform operators (404 otherwise) and logs counts only; values neither key opens are counted and left untouched.
 
+### Prod readiness (PV-69): how the checklist was met
+- **A05 security misconfiguration:** prod has sign-in code display off, public sharing off, no test switches, storage-worker unreachable from outside, and strict headers on the app and API; the list and how each was checked are in `docs/ops/prod-readiness.md`, to re-run after deploy-config changes.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;
