@@ -1,0 +1,31 @@
+# PV-57: PV9, the OpenAPI document and /api/v1 paths. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-57
+spec:
+  goal: "The public API for library keys: an OpenAPI 3.1 document generated from packages/contracts and served at /api/v1/openapi.json, short /api/v1/libraries/{lib}/… paths (key only, the key's own library) mapped onto the existing routes, /api/v1/upload as an alias, and contract tests that call every documented operation and check its answer against the document."
+  affects:
+    - default/pixvault/contracts
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/media-web
+    - default/pixvault/media-worker-tests
+    - default/pixvault/api-edge-tests
+    - packages/contracts/**
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - apps/media-web/**
+    - tests/media-worker/**
+    - tests/api-edge/**
+    - docs/clients/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "contract tests pass for every /api/v1 endpoint: each documented operation is called and its status and body match the document (test)"
+    - "an operation added to the document without a scenario fails the suite (test)"
+    - "/api/v1/libraries/... takes only a library key, reaches only its library, and forwards the key's hash (test)"
+    - "stage serves /api/v1/openapi.json and a key lists files through /api/v1 (deployed stage check)"
+  gates: []

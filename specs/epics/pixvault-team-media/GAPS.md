@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-56._
+_Last updated: 2026-11-29, PV-57._
 
 ## Blocked
 
@@ -136,7 +136,6 @@ _Last updated: 2026-11-29, PV-56._
 | G101 | **Uploads wait during a migration** | Uploads, purges and the pipeline's location-stripping swaps are refused until the copy ends (the lock renews every page, 30 min at a time). A pipeline run that hits the lock retries and may end held; replay fixes it. | Reads continue from the old store; the app shows progress (PV-48). | Dual writes during a copy | Later |
 | G43 | **Only media-worker sends logs** | Other workers fail silently. | Workers Logs on media-worker (PV-12). | Turn on observability fleet-wide (a baseline change) |
 | G102 | **What a key does is recorded as its maker** | Uploads and edits made with a library API key show in activity and audit as the member who made the key, not as the key. | Creating and revoking a key are audited with its id and prefix; each key acts only as its maker, so the person is right, just not the tool. | A key id on events, with the webhooks work in PV9 |
-| G105 | **No short `/api/v1/libraries/{lib}` paths yet** | Keys use the same `/v1/organizations/{org}/libraries/{lib}/…` paths as the app. | One set of routes, tested once. | With the OpenAPI document, PV9 |
 | G106 | **Notifications arrive within a minute, not instantly** | The bell asks for new notifications every 60 seconds while the tab is visible; there's no push. | Polling is one cheap request a minute per open tab; the live socket is per library, not per person. | A per-person live channel, if people ask for it |
 | G107 | **Clicking a notification opens the library, not the file** | The app has no deep link to one file yet. | The notification names the file. | With a file deep link in the app |
 | G108 | **Few kinds of notification** | Only mentions, new library roles and upload-link arrivals. Files held by moderation, share-link opens and replies aren't notified. | The three that ask someone to act. | Alongside webhooks (PV9) |
@@ -146,11 +145,13 @@ _Last updated: 2026-11-29, PV-56._
 | G112 | **A private file's link from `/upload` lasts 7 days** | Clients paste `src` into documents; for a private file it is a signed link that stops working after 7 days. | The longest signed link the product issues; public files (when sharing is on) get a permanent link. | Public sharing in prod (W-5, W-6) |
 | G113 | **WebDAV lives on the API host, signed in with library keys, not a dav-worker with app passwords** | Differently from design §2.4: `/dav/` on api-edge, handled by media-worker; the password is a library API key; `media_dav_credentials` stays unused. Each mount is one library. | One credential kind, with caps, expiry, revocation and the Developer tab already built and tested; no new worker to deploy. | Revisit if per-user, multi-library mounts are wanted (`dav.<domain>` with the domain, W-6) |
 | G114 | **WebDAV: no locks, no PROPPATCH, no folder copies, 50 MB per PUT** | macOS Finder mounts read-only (it needs LOCK); clients that set properties get 405; copying a folder gets 403; bigger files must use the app or `/v1`. PROPFIND lists at most 1,000 entries per folder and refuses `Depth: infinity`. | Class 1 subset covering file managers, rclone and sync apps; a Worker buffers each PUT to hash it. | Locks (class 2) if Finder write support is asked for |
+| G115 | **The OpenAPI document covers what a key can do, not the whole app API** | Members, storage, links, collections, comments, notifications and the app's session routes aren't in `/api/v1/openapi.json`. | The document is the public contract for keys, and every operation in it is contract-tested; app routes can change with the app. | Add operations as keys gain them |
 
 ## Closed
 
 | # | Item | Closed by |
 |---|---|---|
+| G105 | No short `/api/v1/libraries/{lib}` paths | PV-57: `/api/v1/libraries/{lib}/…` for keys, with the OpenAPI document |
 | G103 | Idempotency replays scoped by org, not by caller | PV-56: replays keyed on the caller's credential (`idem:v2`); no credential, no replay |
 | G104 | No screen for API keys | PV-53: the Developer tab (create, list, revoke; client configs) |
 | G95 | No screen to attach a bucket | PV-48: the Storage tab (wizard, migration progress, re-check, move back) |

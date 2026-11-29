@@ -487,6 +487,7 @@
     "webdavUserHint": "Anything, for example your email",
     "webdavPassword": "Password",
     "webdavPasswordHint": "A key for this library (create one above). Its role decides what the drive can do.",
-    "webdavNote": "Deleting moves files to the library's trash. Files up to 50 MB per upload over WebDAV. macOS Finder mounts it read-only (it needs locks, which aren't offered)."
+    "webdavNote": "Deleting moves files to the library's trash. Files up to 50 MB per upload over WebDAV. macOS Finder mounts it read-only (it needs locks, which aren't offered).",
+    "apiRef": "API reference (OpenAPI 3.1): "
   }
 }

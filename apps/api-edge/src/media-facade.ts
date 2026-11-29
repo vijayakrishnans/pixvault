@@ -8,6 +8,9 @@ import { replayOrExecute } from "./idempotency.js";
 import { resolveActor } from "./resolve-actor.js";
 import { bearerToken } from "./actor-cache.js";
 import { LIBRARY_KEY_RE, LIBRARY_KEY_SUBJECT, libraryKeyHash } from "@saas/contracts/library-keys";
+import { OPENAPI } from "@saas/contracts/openapi";
+
+const OPENAPI_JSON = JSON.stringify(OPENAPI);
 import { createTimings } from "@saas/contracts/timing";
 
 const ORG_LIBRARIES_RE = /^\/v1\/organizations\/[^/]+\/libraries$/;
@@ -63,6 +66,10 @@ const MEDIA_NOTIFICATIONS = "/v1/media/notifications";
 // The upload API existing image-host clients speak (PV-52): a library API key only, from the Authorization header,
 // an `authCode` header, or the `authCode` query parameter (ImgBed's clients send it there).
 const COMPAT_UPLOAD = "/upload";
+// The public API (PV-57): the OpenAPI document, the upload alias, and short paths for a library key's own library.
+const API_OPENAPI = "/api/v1/openapi.json";
+const API_UPLOAD = "/api/v1/upload";
+const API_LIBRARY_RE = /^\/api\/v1\/libraries\/lib_[0-9a-f]{32}(\/[^?#]*)?$/;
 const MEDIA_NOTIFICATIONS_READ = "/v1/media/notifications/read";
 // Platform operators (media-worker checks media_platform_operators; anyone else gets 404). The abuse intake
 // (/v1/media/abuse-reports) is deliberately absent: only serve-worker reaches it.
@@ -121,6 +128,9 @@ const ALLOWED: ReadonlyArray<[RegExp | string, ReadonlySet<string>]> = [
   [MEDIA_ACCEPT, new Set(["POST"])],
   [MEDIA_NOTIFICATIONS, new Set(["GET"])],
   [COMPAT_UPLOAD, new Set(["POST"])],
+  [API_UPLOAD, new Set(["POST"])],
+  [API_OPENAPI, new Set(["GET"])],
+  [API_LIBRARY_RE, new Set(["GET", "POST", "PUT", "PATCH", "DELETE"])],
   [MEDIA_NOTIFICATIONS_READ, new Set(["POST"])],
   [MEDIA_ADMIN_CASES, new Set(["GET"])],
   [MEDIA_ADMIN_CASE_RE, new Set(["POST"])],
@@ -169,7 +179,11 @@ export async function handleMediaRoute(
     return env.MEDIA_WORKER.fetch(new URL(pathname + url.search, "https://media.internal").toString(), { method: "GET", headers });
   }
 
-  if (pathname === COMPAT_UPLOAD) return handleCompatUpload(request, env, requestId);
+  if (pathname === COMPAT_UPLOAD || pathname === API_UPLOAD) return handleCompatUpload(request, env, requestId);
+  if (pathname === API_OPENAPI) {
+    return new Response(OPENAPI_JSON, { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "access-control-allow-origin": "*" } });
+  }
+  if (API_LIBRARY_RE.test(pathname)) return handleKeyApi(request, env, requestId, pathname);
 
   // Upload traffic (sessions, parts, commits) has its own budget: a 2 GB file is 60 part requests.
   const family = /\/uploads(\/|$)/.test(pathname) ? "media_upload" : "media";
@@ -252,6 +266,35 @@ async function handleCompatUpload(request: Request, env: Env, requestId: string)
       return new Response(res.body, { status: res.status, headers: res.headers });
     } catch {
       return compatError(503, "unavailable", "Media service unavailable");
+    }
+  });
+}
+
+/** /api/v1/libraries/{lib}/… (PV-57): library keys only; media-worker maps it onto the key's org. */
+async function handleKeyApi(request: Request, env: Env, requestId: string, pathname: string): Promise<Response> {
+  const key = bearerToken(request.headers.get("authorization")) ?? "";
+  if (!LIBRARY_KEY_RE.test(key)) return errorResponse("unauthenticated", "A library API key (pvk_…) is required", 401, requestId);
+  if (!env.MEDIA_WORKER) return errorResponse("internal_error", "Media service unavailable", 503, requestId);
+  const family = /\/uploads(\/|$)/.test(pathname) ? "media_upload" : "media";
+  return replayOrExecute(request, requestId, env, family, async () => {
+    const headers = new Headers();
+    headers.set("x-request-id", requestId);
+    headers.set("x-actor-subject-id", await libraryKeyHash(key));
+    headers.set("x-actor-subject-type", LIBRARY_KEY_SUBJECT);
+    headers.set("x-actor-email", "");
+    for (const name of FORWARDED_HEADERS) {
+      const value = request.headers.get(name);
+      if (value) headers.set(name, value);
+    }
+    const url = new URL(request.url);
+    const target = new URL(`/v1/media/api${pathname.slice("/api/v1".length)}${url.search}`, "https://media.internal");
+    const init: RequestInit = { method: request.method, headers };
+    if (BODY_METHODS.has(request.method)) init.body = request.body;
+    try {
+      const res = await env.MEDIA_WORKER!.fetch(target.toString(), init);
+      return new Response(res.body, { status: res.status, headers: res.headers });
+    } catch {
+      return errorResponse("internal_error", "Media service unavailable", 503, requestId);
     }
   });
 }

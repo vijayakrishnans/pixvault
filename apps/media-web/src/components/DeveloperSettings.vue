@@ -9,6 +9,7 @@
       <div class="head">
         <h3>{{ $t("developer.keys") }}</h3>
         <span class="pv-muted small">{{ $t("developer.keysIntro") }}</span>
+        <span class="pv-muted small">{{ $t("developer.apiRef") }} <a :href="`${apiBase}/api/v1/openapi.json`" target="_blank" rel="noopener" data-test="openapi-link">{{ apiBase }}/api/v1/openapi.json</a></span>
       </div>
       <el-form v-if="roles.length" inline class="create" @submit.prevent="create">
         <el-form-item :label="$t('developer.label')">
