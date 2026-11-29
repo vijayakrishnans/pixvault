@@ -7,7 +7,6 @@
 import { backendKey, storeChoice, storeFor, storeOf } from "../storage/stores.js";
 import type { MediaStore } from "@saas/shared/media-store";
 import {
-  DEFAULT_MEDIA_LIMITS,
   UPLOAD_PART_SIZE,
   UPLOAD_SESSION_TTL_MS,
   type CreateUploadSessionRequest,
@@ -19,6 +18,7 @@ import { orgSuspended } from "../serving.js";
 import type { Ctx } from "../ctx.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
 import { fileEvent } from "../file-events.js";
+import { resolveMediaLimits, within } from "../limits.js";
 import { logError, logInfo } from "../log.js";
 import { indexFor, IndexCallError } from "../index-do/client.js";
 import type { CommitResult, FileRow, SessionRow } from "../index-do/core.js";
@@ -82,15 +82,8 @@ async function readJson(request: Request): Promise<unknown> {
 const nf = (ctx: Ctx) => errorResponse("not_found", "Not found", 404, ctx.requestId);
 const unavailable = (ctx: Ctx) => errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
 
-async function limitsFor(ctx: Ctx, orgId: string) {
-  const o = await ctx.repo.getLimitOverrides(orgId);
-  if (!o.ok) return null;
-  return {
-    storageBytesLimit: o.value?.storageBytesLimit ?? DEFAULT_MEDIA_LIMITS.storageBytesLimit,
-    uploadsPerMonthLimit: o.value?.uploadsPerMonthLimit ?? DEFAULT_MEDIA_LIMITS.uploadsPerMonthLimit,
-    maxFileBytes: o.value?.maxFileBytes ?? DEFAULT_MEDIA_LIMITS.maxFileBytes,
-  };
-}
+/** The org's limits: override, else billing entitlement, else plan default (PV-65). */
+const limitsFor = (ctx: Ctx, orgId: string) => resolveMediaLimits(ctx.repo, orgId);
 
 /** After a commit: delete unreferenced objects and count the upload. */
 async function settle(ctx: Ctx, orgId: string, libraryId: string, result: CommitResult): Promise<void> {
@@ -151,14 +144,14 @@ export async function handleCreateUpload(ctx: Ctx, request: Request, orgId: stri
     return unavailable(ctx);
   }
   const newBytes = blob ? 0 : size;
-  if (usage.value.storageBytes + newBytes > limits.storageBytesLimit) {
+  if (!within(usage.value.storageBytes, newBytes, limits.storageBytesLimit)) {
     return errorResponse("quota_exceeded", "Your team's storage is full", 412, ctx.requestId, {
       reason: "storage",
       used: usage.value.storageBytes,
       limit: limits.storageBytesLimit,
     });
   }
-  if (usage.value.uploadsThisMonth + 1 > limits.uploadsPerMonthLimit) {
+  if (!within(usage.value.uploadsThisMonth, 1, limits.uploadsPerMonthLimit)) {
     return errorResponse("quota_exceeded", "Your team has used this month's uploads", 412, ctx.requestId, {
       reason: "uploads",
       used: usage.value.uploadsThisMonth,

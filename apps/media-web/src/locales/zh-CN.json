@@ -27,7 +27,8 @@
     "orgAdmin": "团队管理",
     "signOut": "退出登录",
     "guestOf": "共享给你的",
-    "team": "团队"
+    "team": "团队",
+    "usage": "用量"
   },
   "onboarding": {
     "title": "创建你的团队",
@@ -555,5 +556,18 @@
     "tokens": "旧站点不再提供的文件（可选）",
     "tokensHint": "如果旧图床把文件存放在 Telegram、Discord 或 Hugging Face，填入其令牌，站点不提供的文件将从那里获取。令牌只用于读取，导入期间加密保存，结束后清除。",
     "tgPlaceholder": "123456789:AA…"
+  },
+  "usage": {
+    "title": "用量",
+    "plan": "套餐",
+    "change": "更改套餐",
+    "storage": "存储",
+    "uploads": "{month} 上传次数",
+    "maxFile": "单个文件上限",
+    "byo": "自有存储",
+    "included": "已包含",
+    "notIncluded": "此套餐不含",
+    "unlimited": "不限",
+    "note": "同一文件在多处出现时，存储只按一次计算。套餐在组织管理中更改。"
   }
 }

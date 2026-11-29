@@ -150,6 +150,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-62 Import tab: `components/ImportSettings.vue`; app sends source `host-backup` (brand rule: no upstream names in shipped app).
 - PV-63: storage-worker `sources.ts` (/v1/storage/sources, /list, /get, /forget; table media_import_sources, migration 320); s3 listPage uses ListObjects v1 + marker (s3rver breaks on truncated v2); runner `Source` interface (imgbed/storage); Import tab S3/WebDAV forms.
 - PV-64: storage-worker `channels.ts` (kind channels, /v1/storage/sources/channel-get; migration 330 rebuilt media_import_sources for the kind CHECK); imgbed get() falls back to the channel. PV10 ✅ 2026-11-29. Next PV11.
+- PV-65: `MEDIA_PLAN_LIMITS`/`MEDIA_ENTITLEMENTS` (contracts) + billing catalog media entitlements; media-worker `limits.ts` resolveMediaLimits (override > entitlement > plan > free); BYO gate 402 plan_required; Usage page /o/:org/usage.
 
 ## Open risks and deferred items
 

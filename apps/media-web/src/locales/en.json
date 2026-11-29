@@ -27,7 +27,8 @@
     "orgAdmin": "Org admin",
     "signOut": "Sign out",
     "guestOf": "Shared with you",
-    "team": "Team"
+    "team": "Team",
+    "usage": "Usage"
   },
   "onboarding": {
     "title": "Create your team",
@@ -555,5 +556,18 @@
     "tokens": "Files the old site no longer serves (optional)",
     "tokensHint": "If the old host kept files on Telegram, Discord or Hugging Face, give its tokens and those files are fetched from there when the site doesn't serve them. Tokens are only used to read, kept sealed during the import and erased when it ends.",
     "tgPlaceholder": "123456789:AA…"
+  },
+  "usage": {
+    "title": "Usage",
+    "plan": "Plan",
+    "change": "Change plan",
+    "storage": "Storage",
+    "uploads": "Uploads in {month}",
+    "maxFile": "Largest file",
+    "byo": "Your own storage",
+    "included": "Included",
+    "notIncluded": "Not on this plan",
+    "unlimited": "unlimited",
+    "note": "Storage counts each file's bytes once, even when it's in several places. Plans are changed in Org admin."
   }
 }

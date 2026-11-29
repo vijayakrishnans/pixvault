@@ -84,6 +84,11 @@ export const PLAN_CATALOG: PlanDefinition[] = [
       { entitlementKey: "feature.custom_domains", valueType: "boolean", enabled: false, limitValue: null },
       { entitlementKey: "feature.multi_org", valueType: "boolean", enabled: false, limitValue: null },
       { entitlementKey: "limit.organizations", valueType: "quantity", enabled: true, limitValue: 1 },
+      // Pixvault media limits (PV-65; MEDIA_PLAN_LIMITS in @saas/contracts/media)
+      { entitlementKey: "limit.media_storage_bytes", valueType: "quantity", enabled: true, limitValue: 10 * 1024 ** 3 },
+      { entitlementKey: "limit.media_uploads_month", valueType: "quantity", enabled: true, limitValue: 2000 },
+      { entitlementKey: "limit.media_file_bytes", valueType: "quantity", enabled: true, limitValue: 2 * 1024 ** 3 },
+      { entitlementKey: "feature.byo_storage", valueType: "boolean", enabled: true, limitValue: null },
     ],
   },
   {
@@ -101,6 +106,11 @@ export const PLAN_CATALOG: PlanDefinition[] = [
       { entitlementKey: "feature.custom_domains", valueType: "boolean", enabled: true, limitValue: null },
       { entitlementKey: "feature.multi_org", valueType: "boolean", enabled: false, limitValue: null },
       { entitlementKey: "limit.organizations", valueType: "quantity", enabled: true, limitValue: 1 },
+      // Pixvault media limits (PV-65; MEDIA_PLAN_LIMITS in @saas/contracts/media)
+      { entitlementKey: "limit.media_storage_bytes", valueType: "quantity", enabled: true, limitValue: 100 * 1024 ** 3 },
+      { entitlementKey: "limit.media_uploads_month", valueType: "quantity", enabled: true, limitValue: 20000 },
+      { entitlementKey: "limit.media_file_bytes", valueType: "quantity", enabled: true, limitValue: 5 * 1024 ** 3 },
+      { entitlementKey: "feature.byo_storage", valueType: "boolean", enabled: true, limitValue: null },
     ],
   },
   {
@@ -118,6 +128,11 @@ export const PLAN_CATALOG: PlanDefinition[] = [
       { entitlementKey: "feature.custom_domains", valueType: "boolean", enabled: true, limitValue: null },
       { entitlementKey: "feature.multi_org", valueType: "boolean", enabled: true, limitValue: null },
       { entitlementKey: "limit.organizations", valueType: "quantity", enabled: true, limitValue: 5 },
+      // Pixvault media limits (PV-65; MEDIA_PLAN_LIMITS in @saas/contracts/media)
+      { entitlementKey: "limit.media_storage_bytes", valueType: "quantity", enabled: true, limitValue: 1024 ** 4 },
+      { entitlementKey: "limit.media_uploads_month", valueType: "quantity", enabled: true, limitValue: 200000 },
+      { entitlementKey: "limit.media_file_bytes", valueType: "quantity", enabled: true, limitValue: 5 * 1024 ** 3 },
+      { entitlementKey: "feature.byo_storage", valueType: "boolean", enabled: true, limitValue: null },
     ],
   },
   {
@@ -135,6 +150,11 @@ export const PLAN_CATALOG: PlanDefinition[] = [
       { entitlementKey: "feature.custom_domains", valueType: "boolean", enabled: true, limitValue: null },
       { entitlementKey: "feature.multi_org", valueType: "boolean", enabled: true, limitValue: null },
       { entitlementKey: "limit.organizations", valueType: "quantity", enabled: true, limitValue: null },
+      // Pixvault media limits (PV-65; MEDIA_PLAN_LIMITS in @saas/contracts/media)
+      { entitlementKey: "limit.media_storage_bytes", valueType: "quantity", enabled: true, limitValue: null },
+      { entitlementKey: "limit.media_uploads_month", valueType: "quantity", enabled: true, limitValue: null },
+      { entitlementKey: "limit.media_file_bytes", valueType: "quantity", enabled: true, limitValue: 5 * 1024 ** 3 },
+      { entitlementKey: "feature.byo_storage", valueType: "boolean", enabled: true, limitValue: null },
     ],
   },
 ];

@@ -270,6 +270,11 @@ Each PR says which of these it touches and what it did:
 - **Read-only:** no call that changes anything at a service is made; tests record every request.
 - **A03:** channel references from the backup are validated (Telegram file ids, Discord snowflakes, Hugging Face repo names and paths without `.`/`..`).
 
+### Plans and quotas (PV-65): how the checklist was met
+- **A04:** limits are resolved server-side on every upload (member, guest link, key, WebDAV, import) from the operator override, then billing's materialised entitlements, then the plan's defaults; a failed read falls back to the free plan. null means unlimited only where a plan says so.
+- **A01:** the usage endpoint answers only to people with standing in the org; plans are changed only in Org admin (billing-worker's own checks).
+- **Business logic:** losing BYO storage on a plan never strands files: moving back to managed storage is always allowed.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

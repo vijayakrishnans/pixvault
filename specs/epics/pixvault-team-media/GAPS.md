@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-64 (PV10 closed)._
+_Last updated: 2026-11-29, PV-65._
 
 ## Blocked
 
@@ -130,7 +130,6 @@ _Last updated: 2026-11-29, PV-64 (PV10 closed)._
 | G94 | **No DNS-time check on customer endpoints** | The review asked for private and metadata ranges to be refused after DNS resolution. A Worker can't resolve a name before `fetch`, so a public name pointing at 10.0.0.1 passes validation. | Endpoints must be https host names: IP literals, local and internal names, user info and odd ports are refused; no redirects are followed; every request has a deadline (15 s checks, 120 s objects). Workers' outbound traffic reaches the public internet only, so a private address leads nowhere. | A DNS-over-HTTPS lookup before saving a backend, refusing private answers (still racy against DNS rebinding) | PV7 hardening |
 | G96 | **One key-encryption key, no rotation tooling** | `STORAGE_KEK` is set once by CI. Each sealed value records its key id (`kid`) so a second key can be added, but nothing re-seals old values yet. Losing the secret means every customer re-enters their bucket keys. | The runbook forbids deleting it; CI only creates it when missing. | A rotation run: add `STORAGE_KEK_2`, re-seal every row, retire the first | PV11 |
 | G97 | **A store decision can be up to 30 s old for reads** | Each isolate caches which store a library uses. Upload steps always ask fresh; reads and deletes may use a 30 s old answer. | Changes happen under a lock in the library's index; commits name the store they wrote to; a migration leaves the old copies in place, so a stale read still finds the bytes. | Invalidation through the library's index object | Later, if a stale read ever matters |
-| G98 | **Bring-your-own storage isn't tied to a plan** | Any library manager can attach a bucket, on any plan. The design may want it on paid plans. | Managers only; 10 checks an hour per library. | A plan entitlement read like moderation's free-plan check | PV11 (billing) |
 | G100 | **Old copies stay after a migration** | Moving a library leaves its files in the old store: managed R2 keeps using space (not counted against the team), and the old bucket is the team's to empty. | Deliberate: files are deleted only through trash and retention. | A cleanup run for managed copies after a grace period, with the team's say | PV11 |
 | G101 | **Uploads wait during a migration** | Uploads, purges and the pipeline's location-stripping swaps are refused until the copy ends (the lock renews every page, 30 min at a time). A pipeline run that hits the lock retries and may end held; replay fixes it. | Reads continue from the old store; the app shows progress (PV-48). | Dual writes during a copy | Later |
 | G43 | **Only media-worker sends logs** | Other workers fail silently. | Workers Logs on media-worker (PV-12). | Turn on observability fleet-wide (a baseline change) |
@@ -152,11 +151,13 @@ _Last updated: 2026-11-29, PV-64 (PV10 closed)._
 | G120 | **S3 and WebDAV imports: no tags, no DNS-time address check, folders capped** | Neither source has tags to bring. WebDAV walks at most 2,000 queued folders and follows only hrefs under the root. As with BYO storage (G94), a public name that resolves to a private address isn't caught before the request. | Workers can't reach private networks anyway; addresses are checked by name and redirects are refused. | — |
 | G121 | **Can't import from Pixvault's own WebDAV while on workers.dev** | A Worker can't `fetch()` another Worker of the same account through its workers.dev address (Cloudflare allows only service bindings, or a Custom Domain). So pointing an import at this Pixvault's `/dav/` fails as `NoSuchFolder`. Other WebDAV and S3 servers are unaffected. | Found on stage (PV-63); copying between libraries isn't an import's job. | Works once the API is on a Custom Domain (W-6) |
 | G122 | **Chunked ImgBed files aren't imported** | Files an old host stored in pieces (`IsChunked`, large Telegram/Discord uploads) are reported as `chunked`. | Reassembling needs the chunk list and every piece's channel; rare for images. | If teams need it |
+| G123 | **New media entitlements reach existing orgs at their next plan change** | billing-worker materialises entitlements when a plan is assigned; orgs already subscribed don't have the media rows yet. | media-worker falls back to the plan's defaults (MEDIA_PLAN_LIMITS by plan code), which are the same values, so nothing differs in practice. | A one-off re-materialise if values ever diverge |
 
 ## Closed
 
 | # | Item | Closed by |
 |---|---|---|
+| G98 | Bring-your-own storage isn't tied to a plan | PV-65: `feature.byo_storage` entitlement (on for every plan today; turning it off for a plan refuses attach and migration to a bucket with 402, never the way back) |
 | G64 | No notification when a file is flagged or held | PV-58: `file.flagged` webhook (and in-app notifications since PV-51 for mentions, roles and arrivals) |
 | G105 | No short `/api/v1/libraries/{lib}` paths | PV-57: `/api/v1/libraries/{lib}/…` for keys, with the OpenAPI document |
 | G103 | Idempotency replays scoped by org, not by caller | PV-56: replays keyed on the caller's credential (`idem:v2`); no credential, no replay |
