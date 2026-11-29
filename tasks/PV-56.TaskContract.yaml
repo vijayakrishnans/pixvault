@@ -1,0 +1,21 @@
+# PV-56: PV9 security, idempotency replays scoped to the caller (G103). Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-56
+spec:
+  goal: "Idempotency replays are filed under the caller's credential (SHA-256 of the bearer) as well as org, route and key, under a new idem:v2 prefix; a request without a credential is never looked up or stored. A saved response, such as a new key's secret, can no longer reach another caller."
+  affects:
+    - default/pixvault/api-edge
+    - default/pixvault/api-edge-tests
+    - apps/api-edge/**
+    - tests/api-edge/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "another caller with the same Idempotency-Key and path gets its own run, not the saved response (test)"
+    - "a request without a credential is never replayed or stored (test)"
+    - "the same caller's retry is still a replay (test)"
+  gates: []

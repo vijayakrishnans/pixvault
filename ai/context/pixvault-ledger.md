@@ -141,6 +141,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-53 Developer tab: `components/DeveloperSettings.vue`, `utils/clientConfigs.js` (kept equal to docs/clients by `developer.test.mjs`).
 - PV-54 WebDAV: api-edge `dav-facade.ts` (Basic, key in password, x-dav-destination) → media-worker `/v1/media/dav/*` (`handlers/dav.ts`, composes files/browse/uploads handlers). Litmus-style `dav.test.ts`.
 - PV-55: api-edge index lets OPTIONS /dav without Origin past handlePreflight (stage caught it: 204 without DAV header).
+- PV-56: api-edge idempotency `idem:v2` keyed with `callerFingerprint` (bearer hash); no bearer → no replay/store (G103 closed).
 
 ## Open risks and deferred items
 

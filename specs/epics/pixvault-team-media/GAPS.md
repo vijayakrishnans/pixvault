@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-54._
+_Last updated: 2026-11-29, PV-56._
 
 ## Blocked
 
@@ -136,7 +136,6 @@ _Last updated: 2026-11-29, PV-54._
 | G101 | **Uploads wait during a migration** | Uploads, purges and the pipeline's location-stripping swaps are refused until the copy ends (the lock renews every page, 30 min at a time). A pipeline run that hits the lock retries and may end held; replay fixes it. | Reads continue from the old store; the app shows progress (PV-48). | Dual writes during a copy | Later |
 | G43 | **Only media-worker sends logs** | Other workers fail silently. | Workers Logs on media-worker (PV-12). | Turn on observability fleet-wide (a baseline change) |
 | G102 | **What a key does is recorded as its maker** | Uploads and edits made with a library API key show in activity and audit as the member who made the key, not as the key. | Creating and revoking a key are audited with its id and prefix; each key acts only as its maker, so the person is right, just not the tool. | A key id on events, with the webhooks work in PV9 |
-| G103 | **Idempotency replays are scoped by org, not by caller** | The edge's replay cache (from the baseline) keys a saved response by org path and Idempotency-Key, so another caller in the same org who sends the same key could get it back. Keys are random per request, so this needs a guessed or leaked key. | Unchanged in PV-49; noted because keys add callers. | Scope replays to the caller (the fix Cirrus made upstream), PV9 |
 | G105 | **No short `/api/v1/libraries/{lib}` paths yet** | Keys use the same `/v1/organizations/{org}/libraries/{lib}/…` paths as the app. | One set of routes, tested once. | With the OpenAPI document, PV9 |
 | G106 | **Notifications arrive within a minute, not instantly** | The bell asks for new notifications every 60 seconds while the tab is visible; there's no push. | Polling is one cheap request a minute per open tab; the live socket is per library, not per person. | A per-person live channel, if people ask for it |
 | G107 | **Clicking a notification opens the library, not the file** | The app has no deep link to one file yet. | The notification names the file. | With a file deep link in the app |
@@ -152,6 +151,7 @@ _Last updated: 2026-11-29, PV-54._
 
 | # | Item | Closed by |
 |---|---|---|
+| G103 | Idempotency replays scoped by org, not by caller | PV-56: replays keyed on the caller's credential (`idem:v2`); no credential, no replay |
 | G104 | No screen for API keys | PV-53: the Developer tab (create, list, revoke; client configs) |
 | G95 | No screen to attach a bucket | PV-48: the Storage tab (wizard, migration progress, re-check, move back) |
 | G99 | A library with files couldn't change storage | PV-47: storage migration (`POST …/storage/migrations`, MigrateStorageWorkflow) |

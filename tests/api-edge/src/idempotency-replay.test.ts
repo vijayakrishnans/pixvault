@@ -95,7 +95,8 @@ const VALID_KEY_A = "550e8400-e29b-41d4-a716-446655440000";
 const VALID_KEY_B = "11111111-2222-3333-4444-555555555555";
 
 function makePost(key?: string, body: string = '{"email":"u@test.com"}'): Request {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+  // PV-56: replays are filed under the caller's credential; a request without one is never stored.
+  const headers: Record<string, string> = { "content-type": "application/json", authorization: "Bearer caller-test" };
   if (key) headers["idempotency-key"] = key;
   return new Request("https://api.example.com/v1/auth/login/start", {
     method: "POST",
@@ -276,7 +277,7 @@ describe("api-edge idempotency replay store (Task 0095)", () => {
       let downstreamCalls = 0;
       const req = new Request("https://api.example.com/v1/auth/login/start", {
         method: "POST",
-        headers: { "idempotency-key": VALID_KEY_A },
+        headers: { "idempotency-key": VALID_KEY_A, authorization: "Bearer caller-test" },
         body: "{}",
       });
 
@@ -304,7 +305,7 @@ describe("api-edge idempotency replay store (Task 0095)", () => {
       };
       const req1 = new Request("https://api.example.com/v1/auth/login/start", {
         method: "POST",
-        headers: { "idempotency-key": VALID_KEY_A },
+        headers: { "idempotency-key": VALID_KEY_A, authorization: "Bearer caller-test" },
         body: "{}",
       });
 
@@ -319,7 +320,7 @@ describe("api-edge idempotency replay store (Task 0095)", () => {
       // Replay
       const req2 = new Request("https://api.example.com/v1/auth/login/start", {
         method: "POST",
-        headers: { "idempotency-key": VALID_KEY_A },
+        headers: { "idempotency-key": VALID_KEY_A, authorization: "Bearer caller-test" },
         body: "{}",
       });
       const replay = await replayOrExecute(req2, "req_b", makeEnv(kv.binding), "auth", downstream);
@@ -328,41 +329,33 @@ describe("api-edge idempotency replay store (Task 0095)", () => {
       expect(Array.from(replayBytes)).toEqual(Array.from(bytes));
     });
 
-    it("identity-agnostic key → same path + same idempotency-key collides regardless of caller actor", async () => {
+    it("a saved response goes back only to the caller who made it (PV-56, G103)", async () => {
       const kv = createFakeKv();
       let downstreamCalls = 0;
       const downstream = () => {
         downstreamCalls += 1;
         return Promise.resolve(Response.json({ data: { n: downstreamCalls } }));
       };
-
-      // Two requests, same path + same key, "different actors" (we don't pass actor —
-      // this asserts the cache key derivation does not depend on identity headers).
-      const r1 = new Request("https://api.example.com/v1/organizations/org_abc/invitations", {
-        method: "POST",
-        headers: {
-          "idempotency-key": VALID_KEY_A,
-          authorization: "Bearer caller-A",
-        },
-        body: "{}",
-      });
-      const r2 = new Request("https://api.example.com/v1/organizations/org_abc/invitations", {
-        method: "POST",
-        headers: {
-          "idempotency-key": VALID_KEY_A,
-          authorization: "Bearer caller-B",
-        },
-        body: "{}",
-      });
-
+      const post = (auth?: string) =>
+        new Request("https://api.example.com/v1/organizations/org_abc/invitations", {
+          method: "POST",
+          headers: { "idempotency-key": VALID_KEY_A, ...(auth ? { authorization: auth } : {}) },
+          body: "{}",
+        });
       const env = makeEnv(kv.binding);
-      const first = await replayOrExecute(r1, "req_a", env, "org", downstream);
-      const second = await replayOrExecute(r2, "req_b", env, "org", downstream);
-
-      expect(first.status).toBe(200);
-      expect(second.status).toBe(200);
-      expect(downstreamCalls).toBe(1);
-      expect(second.headers.get("x-saas-replay-source")).toBe("edge-idempotency");
+      await replayOrExecute(post("Bearer caller-A"), "req_a", env, "org", downstream);
+      // another caller with the same key and path gets its own run, not A's response
+      const b = await replayOrExecute(post("Bearer caller-B"), "req_b", env, "org", downstream);
+      expect(downstreamCalls).toBe(2);
+      expect(b.headers.get("x-saas-replay-source")).toBeNull();
+      // nobody without a credential can read it either, and nothing is stored for them
+      const anon = await replayOrExecute(post(), "req_c", env, "org", downstream);
+      expect(downstreamCalls).toBe(3);
+      expect(anon.headers.get("x-saas-replay-source")).toBeNull();
+      // A's own retry is a replay
+      const again = await replayOrExecute(post("Bearer caller-A"), "req_d", env, "org", downstream);
+      expect(downstreamCalls).toBe(3);
+      expect(again.headers.get("x-saas-replay-source")).toBe("edge-idempotency");
     });
   });
 });

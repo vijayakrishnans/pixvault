@@ -59,6 +59,7 @@
 //     `bodyEncoding` is `"utf8"` for text/JSON bodies and `"base64"` for
 //     anything else, preserving binary safety.
 
+import { bearerToken } from "./actor-cache.js";
 import {
   IDEMPOTENCY_KEY_HEADER,
   describeIdempotencyKeyParseError,
@@ -76,7 +77,9 @@ import {
 
 const UNSAFE_METHODS: ReadonlySet<string> = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
-const KV_KEY_PREFIX = "idem:v1";
+// v2 (PV-56, G103): the caller's credential fingerprint is part of the key, so nothing stored under the old
+// identity-agnostic v1 shape can be replayed.
+const KV_KEY_PREFIX = "idem:v2";
 const KV_KEY_BYTE_CAP = 512;
 const KV_TTL_SECONDS = 86_400; // 24h, matches Stripe's documented replay window.
 const KV_ENVELOPE_VERSION = 1 as const;
@@ -198,13 +201,17 @@ export async function replayOrExecute(
     } else if (parsed.key === null) {
       // Header absent on an unsafe method is allowed (Task 0094 contract).
       response = mergeRateLimitHeaders(await downstream(), rateHeaders);
+    } else if (!bearerToken(request.headers.get("authorization"))) {
+      // PV-56 (G103): a request with no credential is never looked up or stored. A saved response goes back only to
+      // the credential that made it; without one we can't tell callers apart, so the request runs once, as is.
+      response = mergeRateLimitHeaders(await downstream(), rateHeaders);
     } else if (!env.IDEMPOTENCY_KV) {
       // KV binding missing → degrade open.
       response = mergeRateLimitHeaders(await downstream(), rateHeaders);
     } else {
       const kv = env.IDEMPOTENCY_KV;
       const url = new URL(request.url);
-      const cacheKey = await buildCacheKey(parsed.key, url.pathname);
+      const cacheKey = await buildCacheKey(parsed.key, url.pathname, await callerFingerprint(request));
 
       // --- Lookup (timed as edge_idem): colo-local Cache API L1, then KV. ---
       // KV stays the GLOBAL source of truth (a cross-colo retry must still find
@@ -300,13 +307,27 @@ function finishGate(
   return response;
 }
 
+/**
+ * WHO is asking (PV-56, G103): a SHA-256 of the bearer credential (a session token or a library key). Replays were
+ * filed under org + route + key only, and looked up before the facade's login check, so anyone who knew or guessed
+ * a key used in the last 24 h could read the stored response, including a new API key's secret. Keyed on the
+ * credential, a replay reaches only the caller who made the request. (Upstream Cirrus keys on the resolved person
+ * instead, so a retry survives a token refresh; Pixvault's sessions don't rotate mid-request, so the credential is
+ * enough.)
+ */
+async function callerFingerprint(request: Request): Promise<string> {
+  const token = bearerToken(request.headers.get("authorization")) ?? "";
+  return (await sha256Hex(`idem-caller:${token}`)).slice(0, 32);
+}
+
 async function buildCacheKey(
   idempotencyKey: string,
   pathname: string,
+  caller: string,
 ): Promise<string> {
   const orgScope = extractOrgScope(pathname);
   const routeKey = canonicaliseRoute(pathname);
-  const literal = `${KV_KEY_PREFIX}:${orgScope}:${routeKey}:${idempotencyKey}`;
+  const literal = `${KV_KEY_PREFIX}:${orgScope}:${caller}:${routeKey}:${idempotencyKey}`;
 
   // Cheap path: literal fits the cap. Useful for debug / forensic lookups.
   // (UTF-8 encoding length, since KV measures bytes.)
@@ -317,7 +338,7 @@ async function buildCacheKey(
 
   // Fallback: collapse the variable tail into a stable SHA-256 hash so the
   // total length is bounded regardless of caller-supplied key size.
-  const hash = await sha256Hex(`${routeKey}:${idempotencyKey}`);
+  const hash = await sha256Hex(`${caller}:${routeKey}:${idempotencyKey}`);
   return `${KV_KEY_PREFIX}:${orgScope}:${hash}`;
 }
 
