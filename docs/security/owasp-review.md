@@ -284,6 +284,10 @@ Each PR says which of these it touches and what it did:
 - **A09:** takedowns, dismissals, reinstatements, suspensions and replays are audited with the operator's note; report view links are signed for 10 minutes and stop working once a file is taken down.
 - **A03:** report details and notes are rendered as text.
 
+### Credential key rotation (PV-68): how the checklist was met
+- **A02:** stored credentials can move to a new key with no window where anything stops opening; each value records its key id; after promotion the old key is removed and nothing sealed with it remains. Key values are generated and used from a file only the operator can read, never printed or read back.
+- **A01/A09:** the sweep runs only for platform operators (404 otherwise) and logs counts only; values neither key opens are counted and left untouched.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

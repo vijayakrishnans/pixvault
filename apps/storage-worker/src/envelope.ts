@@ -53,11 +53,53 @@ export async function seal(kek: Uint8Array, secret: BucketSecret, aad: Uint8Arra
   return JSON.stringify(sealed);
 }
 
-/** Open sealed credentials; null when the value, the key or the binding doesn't match. */
-export async function open(kek: Uint8Array, sealedJson: string, aad: Uint8Array): Promise<BucketSecret | null> {
+/**
+ * The keys this worker holds (PV-68, G96). `current` seals; while a rotation is under way `next` is set and seals
+ * instead, and opening picks the key by the id recorded in each sealed value. Ids aren't secret.
+ */
+export interface Keyring {
+  current: { id: string; key: Uint8Array };
+  next?: { id: string; key: Uint8Array };
+}
+const KID = /^[A-Za-z0-9_-]{1,16}$/;
+
+export function parseKeyring(env: { STORAGE_KEK?: string; STORAGE_KEK_ID?: string; STORAGE_KEK_NEXT?: string; STORAGE_KEK_NEXT_ID?: string }): Keyring | null {
+  const key = parseKek(env.STORAGE_KEK);
+  if (!key) return null;
+  const id = env.STORAGE_KEK_ID && KID.test(env.STORAGE_KEK_ID.trim()) ? env.STORAGE_KEK_ID.trim() : "k1";
+  const ring: Keyring = { current: { id, key } };
+  const nextKey = parseKek(env.STORAGE_KEK_NEXT);
+  const nextId = env.STORAGE_KEK_NEXT_ID?.trim();
+  if (nextKey && nextId && KID.test(nextId) && nextId !== id) ring.next = { id: nextId, key: nextKey };
+  return ring;
+}
+
+/** The key new seals use: the next key during a rotation, else the current one. */
+export const sealingKey = (ring: Keyring) => ring.next ?? ring.current;
+
+/** Seal with the keyring's sealing key, recording its id. */
+export const sealWith = (ring: Keyring, secret: BucketSecret, aad: Uint8Array) => seal(sealingKey(ring).key, secret, aad, sealingKey(ring).id);
+
+/** The id a sealed value was sealed with, or null. */
+export function kidOf(sealedJson: string): string | null {
+  try {
+    const s = JSON.parse(sealedJson) as Partial<Sealed>;
+    return typeof s.kid === "string" ? s.kid : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Open sealed credentials with a raw key or a keyring; null when the value, the key or the binding doesn't match. */
+export async function open(keys: Uint8Array | Keyring, sealedJson: string, aad: Uint8Array): Promise<BucketSecret | null> {
   try {
     const s = JSON.parse(sealedJson) as Sealed;
     if (s.v !== 1) return null;
+    let kek: Uint8Array;
+    if (keys instanceof Uint8Array) kek = keys;
+    else if (keys.next && s.kid === keys.next.id) kek = keys.next.key;
+    else if (s.kid === keys.current.id) kek = keys.current.key;
+    else return null;
     const dek = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(s.wiv) as Uint8Array<ArrayBuffer>, additionalData: aad as Uint8Array<ArrayBuffer> }, await aesKey(kek), unb64(s.wdek) as Uint8Array<ArrayBuffer>));
     const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(s.iv) as Uint8Array<ArrayBuffer>, additionalData: aad as Uint8Array<ArrayBuffer> }, await aesKey(dek), unb64(s.ct) as Uint8Array<ArrayBuffer>);
     dek.fill(0);

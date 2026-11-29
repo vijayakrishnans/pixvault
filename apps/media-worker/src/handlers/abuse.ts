@@ -9,6 +9,7 @@ import { ABUSE_CATEGORIES, type AbuseCase, type AbuseCategory } from "@saas/db/m
 import { audit, type Ctx } from "../ctx.js";
 import type { Env } from "../env.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
+import { logInfo } from "../log.js";
 import { kickPipeline, pipelineFor } from "./pipeline.js";
 import { filePublicId, libraryPublicId, orgPublicId } from "../ids.js";
 import { indexFor, IndexCallError } from "../index-do/client.js";
@@ -239,4 +240,19 @@ export async function handleAdminReprocess(ctx: Ctx, orgId: string, libraryId: s
     if (e instanceof IndexCallError && e.code === "invalid_state") return errorResponse("conflict", e.message, 409, ctx.requestId);
     throw e;
   }
+}
+
+/**
+ * POST /v1/media/admin/storage/reseal (PV-68): an operator runs one batch of the credential re-seal during a key
+ * rotation (docs/ops/key-rotation.md). storage-worker does the work; this only checks the caller and passes counts on.
+ */
+export async function handleAdminReseal(ctx: Ctx): Promise<Response> {
+  const denied = await requireOperator(ctx);
+  if (denied) return denied;
+  if (!ctx.env.STORAGE_WORKER) return errorResponse("internal_error", "Storage is unavailable", 503, ctx.requestId);
+  const res = await ctx.env.STORAGE_WORKER.fetch("https://storage.internal/v1/storage/reseal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ limit: 200 }) });
+  const body = (await res.json().catch(() => null)) as { data?: { sealingKid: string; resealed: number; unreadable: number; remaining: number } } | null;
+  if (!res.ok || !body?.data) return errorResponse("internal_error", "Storage is unavailable", 503, ctx.requestId);
+  logInfo(ctx.requestId, "admin.reseal", { ...body.data });
+  return successResponse(body.data, ctx.requestId);
 }

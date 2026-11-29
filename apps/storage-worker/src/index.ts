@@ -7,7 +7,8 @@
 import { createSqlExecutor } from "@saas/db/d1";
 import { createMediaRepository, type StorageBackend } from "@saas/db/media";
 import { S3Error, s3Client, type S3Config } from "@saas/shared/s3";
-import { aadFor, open, parseKek, seal, type BucketSecret } from "./envelope.js";
+import { aadFor, kidOf, open, parseKeyring, sealWith, sealingKey, type BucketSecret, type Keyring } from "./envelope.js";
+import { sourceAad } from "./sources.js";
 import { validateBucket, validateSecret, type BucketInput } from "./endpoint.js";
 import { handleSources } from "./sources.js";
 
@@ -16,6 +17,10 @@ export interface Env {
   PLATFORM_DB?: D1Database;
   /** 64 hex characters; generated in CI on first deploy and never logged (component.yaml). */
   STORAGE_KEK?: string;
+  /** The current key's id (default "k1"). Rotation (PV-68): STORAGE_KEK_NEXT and its id seal while set. */
+  STORAGE_KEK_ID?: string;
+  STORAGE_KEK_NEXT?: string;
+  STORAGE_KEK_NEXT_ID?: string;
   /** "true" only in tests: allows http and local endpoints. */
   ALLOW_TEST_ENDPOINTS?: string;
 }
@@ -94,7 +99,7 @@ export function clearRowCache(): void {
 }
 
 /** A client for a stored backend, its credentials opened for this request only. */
-async function clientFor(env: Env, kek: Uint8Array, b: StorageBackend, deps: Deps) {
+async function clientFor(env: Env, kek: Keyring, b: StorageBackend, deps: Deps) {
   if (b.kind !== "s3-compatible" || b.status === "retired" || !b.credentialRef || !b.endpoint || !b.bucket) return null;
   const secret = await open(kek, b.credentialRef, aadFor(b.orgId, b.libraryId, b.id));
   if (!secret) return null;
@@ -116,10 +121,18 @@ export async function handle(request: Request, env: Env, baseDeps: Deps = {}): P
   const url = new URL(request.url);
   const deps = withDeadline(baseDeps, url.pathname === "/v1/storage/objects" || url.pathname === "/v1/storage/sources/get" || url.pathname === "/v1/storage/sources/channel-get" ? OBJECT_TIMEOUT_MS : CHECK_TIMEOUT_MS);
   const now = deps.now ?? (() => new Date());
-  const kek = parseKek(env.STORAGE_KEK);
-  if (url.pathname === "/health") return Response.json({ status: kek ? "ok" : "degraded", service: "storage-worker", kek: !!kek });
+  const kek = parseKeyring(env);
+  if (url.pathname === "/health") return Response.json({ status: kek ? "ok" : "degraded", service: "storage-worker", kek: !!kek, rotating: !!kek?.next });
   if (!env.PLATFORM_DB) return fail(503, "unavailable", "Storage unavailable");
   const allowTest = env.ALLOW_TEST_ENDPOINTS === "true";
+
+  // POST /v1/storage/reseal { limit? } (PV-68): re-seal stored credentials under the sealing key, a batch at a time.
+  if (url.pathname === "/v1/storage/reseal" && request.method === "POST") {
+    if (!kek) return fail(503, "unavailable", "Storage isn't ready yet");
+    const body = await readJson(request);
+    const limit = Math.min(Math.max(Number(body.limit ?? 100) || 100, 1), 500);
+    return json(await reseal(env.PLATFORM_DB, kek, limit));
+  }
 
   // Import sources (PV-63): S3 buckets and WebDAV folders an import reads from.
   const sources = await handleSources(request, url, env, kek, deps);
@@ -147,7 +160,7 @@ export async function handle(request: Request, env: Env, baseDeps: Deps = {}): P
     const check = await checkBucket(configOf(b.value, s.value), b.value.prefix, deps);
     if (!check.ok) return fail(409, "bucket_check_failed", "The bucket didn't pass the check", { steps: check.steps });
     const id = crypto.randomUUID();
-    const sealed = await seal(kek, s.value, aadFor(orgId, libraryId, id));
+    const sealed = await sealWith(kek, s.value, aadFor(orgId, libraryId, id));
     const repo = createMediaRepository(createSqlExecutor(env.PLATFORM_DB));
     // pending: a migration target, not the library's store until the copy finishes (PV-47).
     const r = await repo.createStorageBackend({ id, orgId, libraryId, ...b.value, credentialRef: sealed, status: body.pending === true ? "pending" : "active", at: now() });
@@ -255,3 +268,45 @@ function publicBackend(b: StorageBackend) {
 export default {
   fetch: (request: Request, env: Env) => handle(request, env),
 } satisfies ExportedHandler<Env>;
+
+/**
+ * Re-seal up to `limit` stored credentials (BYO backends and import sources) whose key id isn't the sealing key's:
+ * open with whichever key they name, seal again under the sealing key, and write back only if the row is unchanged.
+ * Values neither key opens are counted, never touched.
+ */
+export async function reseal(db: D1Database, ring: Keyring, limit: number): Promise<{ sealingKid: string; resealed: number; unreadable: number; remaining: number }> {
+  const sql = createSqlExecutor(db);
+  const kid = sealingKey(ring).id;
+  const pattern = `%"kid":"${kid}"%`;
+  let resealed = 0;
+  let unreadable = 0;
+  let remaining = 0;
+  try {
+    for (const [table, aad] of [
+      ["media_storage_backends", aadFor],
+      ["media_import_sources", sourceAad],
+    ] as const) {
+      const rows = await sql.execute<{ id: string; org_id: string; library_id: string; credential_ref: string }>(
+        `SELECT id, org_id, library_id, credential_ref FROM ${table} WHERE credential_ref IS NOT NULL AND credential_ref NOT LIKE $1 LIMIT $2`,
+        [pattern, limit],
+      );
+      for (const r of rows.rows) {
+        if (kidOf(r.credential_ref) === kid) continue;
+        const secret = await open(ring, r.credential_ref, aad(r.org_id, r.library_id, r.id));
+        if (!secret) {
+          unreadable++;
+          continue;
+        }
+        const next = await sealWith(ring, secret, aad(r.org_id, r.library_id, r.id));
+        await sql.execute(`UPDATE ${table} SET credential_ref = $1 WHERE id = $2 AND credential_ref = $3`, [next, r.id, r.credential_ref]);
+        resealed++;
+      }
+      const left = await sql.execute<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE credential_ref IS NOT NULL AND credential_ref NOT LIKE $1`, [pattern]);
+      remaining += Number(left.rows[0]?.n ?? 0);
+    }
+  } finally {
+    await sql.dispose();
+  }
+  clearRowCache();
+  return { sealingKid: kid, resealed, unreadable, remaining };
+}
