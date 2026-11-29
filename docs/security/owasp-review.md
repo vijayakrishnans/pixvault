@@ -244,6 +244,14 @@ Each PR says which of these it touches and what it did:
 - **A04:** uploads through MCP are capped at 5 MB; listings at 100 per call; the key's rate limit applies.
 - **A03:** inputs are validated by the same handlers; JSON-RPC parse and shape errors are answered without detail.
 
+### Imports (PV-61): how the checklist was met
+- **A10 SSRF:** the source address must be an https origin with a public host name (no IP literals, local or internal names, credentials or odd ports); downloads use `redirect: "manual"` (a redirect is a failure), a 60-second deadline and a 100 MB cap counted while reading.
+- **Never write to the source:** the importer only issues GETs for `/file/<id>` on that origin; a test asserts it against a recording fake.
+- **A01:** managers only (`library.update`); the import acts as the manager who started it, re-checked on every file by the normal upload handlers (so if they lose access, the remaining files fail).
+- **A03/A04:** backup files up to 25 MB and 20,000 entries; names and folders from the backup go through the same cleaning as the image-host upload (`..` becomes `_`); tags are trimmed, de-duplicated and capped.
+- **Data safety:** imported images go through the safety pipeline like any upload (location data removed); blocked files arrive private; nothing at the source is changed; re-runs don't duplicate.
+- **A09:** the report keeps the source id and a short reason code per failure (up to 100), never contents.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

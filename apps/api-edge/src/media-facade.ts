@@ -38,6 +38,9 @@ const ORG_LIBRARY_STORAGE_CHECK_RE = new RegExp(`${L}\\/storage\\/check$`);
 const ORG_LIBRARY_STORAGE_MIGRATIONS_RE = new RegExp(`${L}\\/storage\\/migrations$`);
 const ORG_LIBRARY_STORAGE_BACKEND_RE = new RegExp(`${L}\\/storage\\/stb_[0-9a-f]{32}$`);
 const ORG_LIBRARY_STORAGE_BACKEND_CHECK_RE = new RegExp(`${L}\\/storage\\/stb_[0-9a-f]{32}\\/check$`);
+const ORG_LIBRARY_IMPORTS_RE = new RegExp(`${L}\\/imports$`);
+const ORG_LIBRARY_IMPORT_RE = new RegExp(`${L}\\/imports\\/imp_[0-9a-f]{32}$`);
+const ORG_LIBRARY_IMPORT_CANCEL_RE = new RegExp(`${L}\\/imports\\/imp_[0-9a-f]{32}\\/cancel$`);
 const ORG_LIBRARY_API_KEYS_RE = new RegExp(`${L}\\/api-keys$`);
 const ORG_LIBRARY_API_KEY_RE = new RegExp(`${L}\\/api-keys\\/key_[0-9a-f]{32}$`);
 const ORG_LIBRARY_FILE_COMMENTS_RE = new RegExp(`${L}\\/files\\/[^/]+\\/comments$`);
@@ -106,6 +109,9 @@ const ALLOWED: ReadonlyArray<[RegExp | string, ReadonlySet<string>]> = [
   [ORG_LIBRARY_STORAGE_MIGRATIONS_RE, new Set(["POST"])],
   [ORG_LIBRARY_STORAGE_BACKEND_RE, new Set(["DELETE"])],
   [ORG_LIBRARY_STORAGE_BACKEND_CHECK_RE, new Set(["POST"])],
+  [ORG_LIBRARY_IMPORTS_RE, new Set(["GET", "POST"])],
+  [ORG_LIBRARY_IMPORT_RE, new Set(["GET"])],
+  [ORG_LIBRARY_IMPORT_CANCEL_RE, new Set(["POST"])],
   [ORG_LIBRARY_API_KEYS_RE, new Set(["GET", "POST"])],
   [ORG_LIBRARY_API_KEY_RE, new Set(["DELETE"])],
   [ORG_LIBRARY_FILE_COMMENTS_RE, new Set(["GET", "POST"])],

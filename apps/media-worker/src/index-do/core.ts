@@ -521,6 +521,16 @@ export class LibraryIndexCore {
     });
   }
 
+  /** Add tags to a live file (imports, PV-61): merged with its tags, at most 30, each at most 50 characters. */
+  addTags(id: string, tags: string[], nowIso: string): FileRow {
+    return this.sql.transaction(() => {
+      const f = this.getFile(id);
+      if (!f || f.status === "trashed") throw new IndexError("not_found", "File not found");
+      this.sql.exec(`UPDATE files SET tags = ?, updated_at = ? WHERE id = ?`, mergeTags(f.tags, tags), nowIso, id);
+      return this.getFile(id)!;
+    });
+  }
+
   /** Record the pipeline's outcome, unless the file has changed since (a newer upload starts its own run). */
   finishProcessing(id: string, sha256: string, result: ProcessingResult, nowIso: string): FileRow | null {
     return this.sql.transaction(() => {
@@ -528,10 +538,12 @@ export class LibraryIndexCore {
       if (!f || f.status !== "processing" || f.blob_sha256 !== sha256) return null;
       // A file that must be reviewed waits in the queue even when the pipeline would serve it.
       const hold = f.review_required === 1 && (result.status === "public" || result.status === "private");
+      // The pipeline's tags join any the file already has (e.g. brought over by an import, PV-61).
+      const tags = result.tags ? mergeTags(f.tags, result.tags) : null;
       this.sql.exec(
         `UPDATE files SET status = ?, width = COALESCE(?, width), height = COALESCE(?, height), tags = COALESCE(?, tags),
            moderation = COALESCE(?, moderation), pipeline_note = ?, updated_at = ? WHERE id = ?`,
-        hold ? "held" : result.status, result.width ?? null, result.height ?? null, result.tags ? JSON.stringify(result.tags) : null,
+        hold ? "held" : result.status, result.width ?? null, result.height ?? null, tags,
         result.moderation ?? null, hold ? REVIEW_NOTE : (result.note ?? null), nowIso, id,
       );
       const done = this.getFile(id)!;
@@ -1444,4 +1456,24 @@ export class LibraryIndexCore {
       return current;
     });
   }
+}
+
+/** Union of a file's stored tags (JSON) and new ones: trimmed, de-duplicated (case-insensitive), at most 30. */
+export function mergeTags(stored: string | null | undefined, add: string[]): string {
+  let have: string[] = [];
+  try {
+    have = stored ? (JSON.parse(stored) as string[]) : [];
+  } catch {
+    have = [];
+  }
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const t of [...have, ...add]) {
+    const v = String(t).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 50);
+    if (!v || seen.has(v.toLowerCase())) continue;
+    seen.add(v.toLowerCase());
+    out.push(v);
+    if (out.length >= 30) break;
+  }
+  return JSON.stringify(out);
 }

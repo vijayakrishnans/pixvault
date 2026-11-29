@@ -50,3 +50,6 @@ export const parseApiKeyPublicId = parse("key");
 /** In-app notifications (PV-51): `ntf_<32 hex>`. */
 export const notificationPublicId = pub("ntf");
 export const parseNotificationPublicId = parse("ntf");
+/** Import jobs (PV10): `imp_<32 hex>`. */
+export const importPublicId = pub("imp");
+export const parseImportPublicId = parse("imp");

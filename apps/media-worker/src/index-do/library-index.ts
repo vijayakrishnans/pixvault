@@ -51,6 +51,7 @@ export type IndexOp =
   | { op: "processingTarget"; id: string; sha256: string }
   | { op: "swapBlob"; input: Parameters<LibraryIndexCore["swapBlob"]>[0] }
   | { op: "finishProcessing"; id: string; sha256: string; result: ProcessingResult; nowIso: string }
+  | { op: "addTags"; id: string; tags: string[]; nowIso: string }
   | { op: "reprocess"; id: string; nowIso: string }
   | { op: "review"; id: string; decision: "approve" | "reject"; nowIso: string }
   | { op: "takedown"; id: string; note: string; nowIso: string }
@@ -175,6 +176,8 @@ export function dispatch(core: LibraryIndexCore, scope: Scope, req: IndexOp): In
         return { ok: true, value: core.processingTarget(req.id, req.sha256) };
       case "swapBlob":
         return { ok: true, value: core.swapBlob(req.input) };
+      case "addTags":
+        return { ok: true, value: core.addTags(req.id, req.tags, req.nowIso) };
       case "finishProcessing":
         return { ok: true, value: core.finishProcessing(req.id, req.sha256, req.result, req.nowIso) };
       case "takedown":

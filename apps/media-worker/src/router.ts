@@ -71,11 +71,13 @@ import {
   parseCollectionPublicId,
   parseCommentPublicId,
   parseApiKeyPublicId,
+  parseImportPublicId,
   orgPublicId,
 } from "./ids.js";
 import { LIBRARY_KEY_SUBJECT } from "@saas/contracts/library-keys";
 import type { ApiKeyRole } from "@saas/db/media";
 import { handleCompatUpload } from "./handlers/compat.js";
+import { handleCancelImport, handleCreateImport, handleGetImport, handleListImports } from "./handlers/imports.js";
 import { handleDav } from "./handlers/dav.js";
 import { handleMcp } from "./handlers/mcp.js";
 import { handleListNotifications, handleReadNotifications } from "./handlers/notifications.js";
@@ -125,6 +127,9 @@ const COLLECTION_RE = new RegExp(`${LIB}\\/collections\\/([^/]+)$`);
 const COLLECTION_ITEMS_RE = new RegExp(`${LIB}\\/collections\\/([^/]+)\\/items$`);
 const UPLOAD_LINKS_RE = new RegExp(`${LIB}\\/upload-links$`);
 const UPLOAD_LINK_RE = new RegExp(`${LIB}\\/upload-links\\/([^/]+)$`);
+const IMPORTS_RE = new RegExp(`${LIB}\\/imports$`);
+const IMPORT_RE = new RegExp(`${LIB}\\/imports\\/(imp_[0-9a-f]{32})$`);
+const IMPORT_CANCEL_RE = new RegExp(`${LIB}\\/imports\\/(imp_[0-9a-f]{32})\\/cancel$`);
 const API_KEYS_RE = new RegExp(`${LIB}\\/api-keys$`);
 const API_KEY_RE = new RegExp(`${LIB}\\/api-keys\\/([^/]+)$`);
 const UPLOAD_LINK_OPEN = "/v1/media/upload-links/open";
@@ -285,6 +290,20 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
     if (path === MCP_PATH) return await handleMcp(ctx, request);
     if (path === DAV_PREFIX || path.startsWith(`${DAV_PREFIX}/`)) return await handleDav(ctx, request, path.slice(DAV_PREFIX.length));
     if (path === COMPAT_UPLOAD) return method === "POST" ? await handleCompatUpload(ctx, request, url) : methodNotAllowed(requestId);
+    if ((m0 = path.match(IMPORTS_RE)) || (m0 = path.match(IMPORT_RE)) || (m0 = path.match(IMPORT_CANCEL_RE))) {
+      const orgId = parseOrgPublicId(m0[1]!);
+      const libId = parseLibraryPublicId(m0[2]!);
+      if (!orgId || !libId) return nf();
+      if (m0[3] === undefined) {
+        if (method === "GET") return await handleListImports(ctx, orgId, libId);
+        if (method === "POST") return await handleCreateImport(ctx, request, orgId, libId);
+        return methodNotAllowed(requestId);
+      }
+      const impId = parseImportPublicId(m0[3]);
+      if (!impId) return nf();
+      if (IMPORT_CANCEL_RE.test(path)) return method === "POST" ? await handleCancelImport(ctx, orgId, libId, impId) : methodNotAllowed(requestId);
+      return method === "GET" ? await handleGetImport(ctx, orgId, libId, impId) : methodNotAllowed(requestId);
+    }
     if ((m0 = path.match(API_KEYS_RE)) || (m0 = path.match(API_KEY_RE))) {
       const orgId = parseOrgPublicId(m0[1]!);
       const libId = parseLibraryPublicId(m0[2]!);

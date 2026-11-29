@@ -1,6 +1,10 @@
 export type {
   StorageBackendInput,
   ApiKey,
+  ImportJob,
+  ImportSource,
+  ImportStats,
+  ImportStatus,
   MediaNotification,
   NotificationInput,
   NotificationKind,
