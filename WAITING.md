@@ -2,21 +2,23 @@
 
 Things Pixvault needs that an agent can't or mustn't do. Each item has exact steps and the signal that unblocks
 it. The build loop re-checks every open item at the start of each milestone. Work that doesn't depend on an item
-continues meanwhile (local `wrangler dev`, Miniflare, MinIO).
+continues meanwhile (local `wrangler dev`, Miniflare, SeaweedFS in Docker).
 
 | Id | Item | Blocks | State |
 |---|---|---|---|
-| W-1 | Grievance officer details (India IT Rules) | PV11 launch; public sharing in prod | ⛔ open |
-| W-2 | Legal review of terms, privacy and abuse pages | PV11 launch | ⛔ open |
+| W-1 | Grievance officer details (India IT Rules) | a commercial launch | ⏸ deferred: open source for now (user, 2026-11-29) |
+| W-2 | Legal review of terms, privacy and abuse pages | a commercial launch | ⏸ deferred: open source for now (user, 2026-11-29) |
 | W-3 | Cloudflare scopes Orunbase can't mint yet: Queues, custom hostnames, zone settings | PV4 (Queues), PV8 (domains), PV3 transforms on a custom zone | ⛔ open |
 | W-4 | Confirm the Cloudflare account is on Workers Paid | PV4 (Queues need Paid) | ✅ confirmed by measurement (PV2) |
 | W-5 | Turn on CSAM scanning for the serving hostnames | PV4 done; public sharing in prod | ⛔ open |
 | W-6 | Choose and register the product domain (the user picks a unique name later), then add its zone | PV8 on our domain; `i.`/`app.` hosts | ⛔ open |
-| W-7 | A throwaway S3-compatible bucket for BYO tests | A real-bucket run of PV7 (s3rver covers the tests) | ⛔ open; enter it in the Storage tab on stage |
+| W-7 | A throwaway cloud bucket for BYO on stage | A run of the deployed path against a cloud bucket (a real S3 server is covered locally, PV-50) | ⛔ open, optional; enter it in the Storage tab on stage |
 | W-8 | The brief's `nexo` Cloudflare connection is revoked on this account | nothing (decision only) | ℹ️ decision |
-| W-9 | Docker on the build machine (for MinIO) | PV7 local BYO tests | ⛔ open |
+| W-9 | Docker on the build machine | PV7 local BYO tests | ✅ working (2026-11-29); SeaweedFS in place of MinIO |
 
 ## W-1. Grievance officer details
+
+**Deferred (2026-11-29):** the project is open source for now; this returns before any commercial launch.
 
 The India IT Rules require intermediaries to publish a grievance officer's name, contact details and the
 complaint process. `ABUSE.md` and the product's abuse page have a placeholder section.
@@ -26,6 +28,8 @@ the abuse page in PV11.
 **Signal:** the details are in this file or in the PV11 task's notes.
 
 ## W-2. Legal review
+
+**Deferred (2026-11-29):** the project is open source for now; this returns before any commercial launch.
 
 PV11 writes the terms, privacy and abuse pages, covering the India IT Rules and DMCA-style notices from abroad
 (risk PV-H).
@@ -113,3 +117,4 @@ on this account and say so; that is a redeploy, not a code change.
 **Steps:** turn on Docker Desktop's WSL integration for the build machine's distro.
 **Signal:** `docker version` prints a Server section.
 **Status (2026-11-28):** the daemon is up, but image pulls fail here (Docker Hub denied, quay.io 401), and running a downloaded MinIO binary was refused by the agent's safety checks. The S3 client is tested against an in-process S3-compatible server (s3rver) and AWS's published signatures; a real-bucket end-to-end run waits for W-7, or for a MinIO the user starts.
+**Resolved (2026-11-29):** pulls work now. MinIO's images are no longer public, so the local S3 server is SeaweedFS (`chrislusf/seaweedfs:3.80`); the opt-in real-S3 test passes against it (`docs/ops/byo-real-s3.md`).
