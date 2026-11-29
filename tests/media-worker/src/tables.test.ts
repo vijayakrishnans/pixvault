@@ -17,6 +17,7 @@ describe("media control tables", () => {
   it("are all created by the media migrations (200, 210, 230, 240)", () => {
     expect(tables).toEqual([
       "media_abuse_cases",
+      "media_api_keys",
       "media_dav_credentials",
       "media_domains",
       "media_import_jobs",

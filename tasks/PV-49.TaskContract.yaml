@@ -1,0 +1,34 @@
+# PV-49: PV9, library API keys. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-49
+spec:
+  goal: "Library API keys: members create keys for one library, capped at viewer, uploader or editor and never above their own role; a key acts as its maker within the cap, reaches only its library's file, folder, upload, collection, comment and share routes, and stops working when revoked, expired or when its maker loses access. Only a salted hash is stored; api-edge forwards the hash, never the key."
+  affects:
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/db-migrate
+    - default/pixvault/db
+    - default/pixvault/contracts
+    - default/pixvault/db-tests
+    - default/pixvault/media-worker-tests
+    - default/pixvault/api-edge-tests
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - packages/db/**
+    - packages/contracts/**
+    - tests/media-worker/**
+    - tests/api-edge/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "a key is shown once and only its hash is stored (test)"
+    - "a key acts as its maker within its cap and reaches no member, storage, link, key or org-wide route (test)"
+    - "a key never does more than its maker: cap above the maker's role is refused, and a maker who loses access takes the key with them (test)"
+    - "revoked and expired keys answer 401 (test)"
+    - "api-edge forwards only the key's hash and never asks identity for a pvk_ bearer (test)"
+    - "a library holds at most 25 active keys (test)"
+  gates: []

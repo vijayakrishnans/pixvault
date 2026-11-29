@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { handleMediaRoute, isMediaRoute } from "@api-edge/media-facade";
 import { isProjectRoute } from "@api-edge/project-facade";
 import { isOrgRoute } from "@api-edge/org-facade";
+import { libraryKeyHash } from "@saas/contracts/library-keys";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -80,6 +81,8 @@ describe("api-edge media facade", () => {
     [`/v1/organizations/${ORG}/libraries/${LIB}/collections/col_1/items`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/files/fil_1/comments`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/activity`],
+    [`/v1/organizations/${ORG}/libraries/${LIB}/api-keys`],
+    [`/v1/organizations/${ORG}/libraries/${LIB}/api-keys/key_${"3".repeat(32)}`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/files/fil_1/comments/cmt_1`],
   ])("routes %s to media-worker, not the project or org facades", (path) => {
     expect(isMediaRoute(path)).toBe(true);
@@ -178,6 +181,35 @@ describe("api-edge media facade", () => {
     expect(h.get("x-actor-subject-type")).toBe("user");
     expect(h.get("authorization")).toBeNull();
     expect(await new Response(call.init.body).json()).toEqual({ name: "Brand assets" });
+  });
+
+  it("a library API key (PV9): only its hash goes on, identity is never asked, and a malformed one is refused", async () => {
+    const id = identity();
+    const media = fetcher(() => Response.json({ data: {}, meta: { requestId: "r", cursor: null } }));
+    const path = `/v1/organizations/${ORG}/libraries/${LIB}/files`;
+    const key = "pvk_" + "A".repeat(43);
+    const res = await handleMediaRoute(
+      new Request(`https://edge${path}`, { headers: { authorization: `Bearer ${key}`, "x-actor-subject-type": "user" } }),
+      { IDENTITY_WORKER: id.fetcher, MEDIA_WORKER: media.fetcher, ENVIRONMENT: "test" },
+      "req_k",
+      path,
+    );
+    expect(res.status).toBe(200);
+    expect(id.calls).toHaveLength(0);
+    const h = new Headers(media.calls[0]!.init.headers);
+    expect(h.get("x-actor-subject-type")).toBe("library_key");
+    expect(h.get("x-actor-subject-id")).toBe(await libraryKeyHash(key));
+    expect(h.get("x-actor-subject-id")).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify([...h])).not.toContain(key);
+
+    const bad = await handleMediaRoute(
+      new Request(`https://edge${path}`, { headers: { authorization: "Bearer pvk_short" } }),
+      { IDENTITY_WORKER: id.fetcher, MEDIA_WORKER: media.fetcher, ENVIRONMENT: "test" },
+      "req_k2",
+      path,
+    );
+    expect(bad.status).toBe(401);
+    expect(media.calls).toHaveLength(1);
   });
 
   it("streams a part's raw bytes through to media-worker", async () => {

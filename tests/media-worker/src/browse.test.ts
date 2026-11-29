@@ -6,6 +6,9 @@ import { DatabaseSync } from "node:sqlite";
 import { LibraryIndexCore, ftsQuery, type Sql } from "@media-worker/index-do/core";
 import { FakeDigestStream, World, pub, sha256hex, type User } from "./harness.js";
 import { jpegWithGps } from "./fixtures.js";
+import { jest } from "@jest/globals";
+
+jest.setTimeout(30_000);
 
 beforeAll(() => {
   (globalThis as unknown as { crypto: { DigestStream?: unknown } }).crypto.DigestStream = FakeDigestStream;

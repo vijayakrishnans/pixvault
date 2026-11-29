@@ -4,7 +4,7 @@
 import type { LibraryAction, LibraryRole, LibraryRoleFact } from "@saas/contracts/media";
 import type { MembershipFact, PolicyResource } from "@saas/contracts/policy";
 import type { Library, MediaRepository } from "@saas/db/media";
-import { effectiveLibraryRole } from "@saas/policy-engine";
+import { LIBRARY_ROLE_ACTIONS, effectiveLibraryRole } from "@saas/policy-engine";
 import type { Env } from "./env.js";
 import { fetchAuthorizationContext } from "./membership-client.js";
 import type { ActorContext } from "./router.js";
@@ -89,6 +89,9 @@ export async function authorizeOnLibrary(
   facts: AccessFacts,
   requestId: string,
 ): Promise<boolean> {
+  // A library API key (PV9): only its own library, only what its cap allows, and then whatever its maker may do.
+  const key = actor.key;
+  if (key && (key.orgId !== library.orgId || key.libraryId !== library.id || !LIBRARY_ROLE_ACTIONS[key.role].has(action))) return false;
   const answer = await askPolicy(
     env,
     actor,
@@ -109,6 +112,7 @@ export async function authorizeCreate(
   facts: AccessFacts,
   requestId: string,
 ): Promise<boolean> {
+  if (actor.key) return false;
   const answer = await askPolicy(
     env,
     actor,

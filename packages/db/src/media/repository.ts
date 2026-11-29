@@ -4,6 +4,7 @@ import { isUniqueViolation } from "../d1/errors.js";
 import type {
   ShareLink,
   UploadLink,
+  ApiKey,
   UploadLinkLimits,
   AbuseCase,
   PipelineFailure,
@@ -97,6 +98,22 @@ function toStorageBackend(row: Row): StorageBackend {
     lastCheckAt: row.last_check_at == null ? null : String(row.last_check_at),
     lastError: row.last_error == null ? null : String(row.last_error),
     ...(row.created_at == null ? {} : { createdAt: String(row.created_at) }),
+  };
+}
+
+function toApiKey(r: Row): ApiKey {
+  return {
+    id: String(r.id),
+    orgId: String(r.org_id),
+    libraryId: String(r.library_id),
+    label: String(r.label ?? ""),
+    role: String(r.role) as ApiKey["role"],
+    prefix: String(r.key_prefix),
+    createdBy: String(r.created_by),
+    createdAt: String(r.created_at),
+    expiresAt: r.expires_at == null ? null : String(r.expires_at),
+    lastUsedAt: r.last_used_at == null ? null : String(r.last_used_at),
+    revokedAt: r.revoked_at == null ? null : String(r.revoked_at),
   };
 }
 
@@ -779,6 +796,78 @@ export function createMediaRepository(executor: SqlExecutor): MediaRepository {
         return { ok: true, value: true };
       } catch {
         return internal("Failed to retire the storage backend");
+      }
+    },
+
+    async createApiKey(input) {
+      try {
+        const id = crypto.randomUUID();
+        const r = await executor.execute<Row>(
+          `INSERT INTO media_api_keys (id, org_id, library_id, label, role, key_prefix, key_hash, created_by, created_at, expires_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+          [id, input.orgId, input.libraryId, input.label, input.role, input.prefix, input.keyHash, input.createdBy, input.at.toISOString(),
+            input.expiresAt ? input.expiresAt.toISOString() : null],
+        );
+        return { ok: true, value: toApiKey(r.rows[0]!) };
+      } catch {
+        return internal("Failed to create the API key");
+      }
+    },
+
+    async listApiKeys(orgId, libraryId) {
+      try {
+        const r = await executor.execute<Row>(
+          `SELECT * FROM media_api_keys WHERE org_id = $1 AND library_id = $2 ORDER BY created_at DESC LIMIT 200`,
+          [orgId, libraryId],
+        );
+        return { ok: true, value: r.rows.map(toApiKey) };
+      } catch {
+        return internal("Failed to list API keys");
+      }
+    },
+
+    async countActiveApiKeys(orgId, libraryId, at) {
+      try {
+        const r = await executor.execute<Row>(
+          `SELECT COUNT(*) AS n FROM media_api_keys WHERE org_id = $1 AND library_id = $2 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > $3)`,
+          [orgId, libraryId, at.toISOString()],
+        );
+        return { ok: true, value: Number(r.rows[0]?.n ?? 0) };
+      } catch {
+        return internal("Failed to count API keys");
+      }
+    },
+
+    async getApiKeyByHash(keyHash) {
+      try {
+        const r = await executor.execute<Row>(`SELECT * FROM media_api_keys WHERE key_hash = $1`, [keyHash]);
+        if (r.rowCount === 0) return { ok: false, error: { kind: "not_found", entity: "api_key" } };
+        return { ok: true, value: toApiKey(r.rows[0]!) };
+      } catch {
+        return internal("Failed to read the API key");
+      }
+    },
+
+    async revokeApiKey(orgId, libraryId, id, by, at) {
+      try {
+        const r = await executor.execute<Row>(
+          `UPDATE media_api_keys SET revoked_at = COALESCE(revoked_at, $5), revoked_by = COALESCE(revoked_by, $4)
+           WHERE id = $1 AND org_id = $2 AND library_id = $3 RETURNING *`,
+          [id, orgId, libraryId, by, at.toISOString()],
+        );
+        if (r.rowCount === 0) return { ok: false, error: { kind: "not_found", entity: "api_key" } };
+        return { ok: true, value: toApiKey(r.rows[0]!) };
+      } catch {
+        return internal("Failed to revoke the API key");
+      }
+    },
+
+    async touchApiKey(id, at) {
+      try {
+        await executor.execute(`UPDATE media_api_keys SET last_used_at = $2 WHERE id = $1`, [id, at.toISOString()]);
+        return { ok: true, value: true };
+      } catch {
+        return internal("Failed to record API key use");
       }
     },
 

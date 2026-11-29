@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-28, PV-48 (PV7 closed)._
+_Last updated: 2026-11-29, PV-49._
 
 ## Blocked
 
@@ -135,6 +135,10 @@ _Last updated: 2026-11-28, PV-48 (PV7 closed)._
 | G100 | **Old copies stay after a migration** | Moving a library leaves its files in the old store: managed R2 keeps using space (not counted against the team), and the old bucket is the team's to empty. | Deliberate: files are deleted only through trash and retention. | A cleanup run for managed copies after a grace period, with the team's say | PV11 |
 | G101 | **Uploads wait during a migration** | Uploads, purges and the pipeline's location-stripping swaps are refused until the copy ends (the lock renews every page, 30 min at a time). A pipeline run that hits the lock retries and may end held; replay fixes it. | Reads continue from the old store; the app shows progress (PV-48). | Dual writes during a copy | Later |
 | G43 | **Only media-worker sends logs** | Other workers fail silently. | Workers Logs on media-worker (PV-12). | Turn on observability fleet-wide (a baseline change) |
+| G102 | **What a key does is recorded as its maker** | Uploads and edits made with a library API key show in activity and audit as the member who made the key, not as the key. | Creating and revoking a key are audited with its id and prefix; each key acts only as its maker, so the person is right, just not the tool. | A key id on events, with the webhooks work in PV9 |
+| G103 | **Idempotency replays are scoped by org, not by caller** | The edge's replay cache (from the baseline) keys a saved response by org path and Idempotency-Key, so another caller in the same org who sends the same key could get it back. Keys are random per request, so this needs a guessed or leaked key. | Unchanged in PV-49; noted because keys add callers. | Scope replays to the caller (the fix Cirrus made upstream), PV9 |
+| G104 | **No screen for API keys yet** | Keys are API-only: `POST/GET …/libraries/{lib}/api-keys`, `DELETE …/api-keys/{key}`. | The API and its tests (PV-49). | The Developer tab, PV9 |
+| G105 | **No short `/api/v1/libraries/{lib}` paths yet** | Keys use the same `/v1/organizations/{org}/libraries/{lib}/…` paths as the app. | One set of routes, tested once. | With the OpenAPI document, PV9 |
 
 ## Closed
 

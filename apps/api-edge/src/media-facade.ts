@@ -6,6 +6,8 @@ import type { Env } from "./env.js";
 import { errorResponse, withEdgeTimings } from "./http.js";
 import { replayOrExecute } from "./idempotency.js";
 import { resolveActor } from "./resolve-actor.js";
+import { bearerToken } from "./actor-cache.js";
+import { LIBRARY_KEY_RE, LIBRARY_KEY_SUBJECT, libraryKeyHash } from "@saas/contracts/library-keys";
 import { createTimings } from "@saas/contracts/timing";
 
 const ORG_LIBRARIES_RE = /^\/v1\/organizations\/[^/]+\/libraries$/;
@@ -33,6 +35,8 @@ const ORG_LIBRARY_STORAGE_CHECK_RE = new RegExp(`${L}\\/storage\\/check$`);
 const ORG_LIBRARY_STORAGE_MIGRATIONS_RE = new RegExp(`${L}\\/storage\\/migrations$`);
 const ORG_LIBRARY_STORAGE_BACKEND_RE = new RegExp(`${L}\\/storage\\/stb_[0-9a-f]{32}$`);
 const ORG_LIBRARY_STORAGE_BACKEND_CHECK_RE = new RegExp(`${L}\\/storage\\/stb_[0-9a-f]{32}\\/check$`);
+const ORG_LIBRARY_API_KEYS_RE = new RegExp(`${L}\\/api-keys$`);
+const ORG_LIBRARY_API_KEY_RE = new RegExp(`${L}\\/api-keys\\/key_[0-9a-f]{32}$`);
 const ORG_LIBRARY_FILE_COMMENTS_RE = new RegExp(`${L}\\/files\\/[^/]+\\/comments$`);
 const ORG_LIBRARY_FILE_COMMENT_RE = new RegExp(`${L}\\/files\\/[^/]+\\/comments\\/[^/]+$`);
 const ORG_LIBRARY_COLLECTIONS_RE = new RegExp(`${L}\\/collections$`);
@@ -88,6 +92,8 @@ const ALLOWED: ReadonlyArray<[RegExp | string, ReadonlySet<string>]> = [
   [ORG_LIBRARY_STORAGE_MIGRATIONS_RE, new Set(["POST"])],
   [ORG_LIBRARY_STORAGE_BACKEND_RE, new Set(["DELETE"])],
   [ORG_LIBRARY_STORAGE_BACKEND_CHECK_RE, new Set(["POST"])],
+  [ORG_LIBRARY_API_KEYS_RE, new Set(["GET", "POST"])],
+  [ORG_LIBRARY_API_KEY_RE, new Set(["DELETE"])],
   [ORG_LIBRARY_FILE_COMMENTS_RE, new Set(["GET", "POST"])],
   [ORG_LIBRARY_FILE_COMMENT_RE, new Set(["PATCH", "DELETE"])],
   [ORG_LIBRARY_COLLECTIONS_RE, new Set(["GET", "POST"])],
@@ -167,7 +173,14 @@ export async function handleMediaRoute(
 
     const timings = createTimings();
     const endTotal = timings.start("edge_total");
-    const sessionResult = await timings.measure("edge_auth", () => resolveActor(request, env, requestId));
+    // A library API key (PV9) is media-worker's to check: forward only its hash, never the key. Anything else that
+    // looks like a key but isn't well formed is refused here.
+    const bearer = bearerToken(request.headers.get("authorization"));
+    const sessionResult = bearer?.startsWith("pvk_")
+      ? LIBRARY_KEY_RE.test(bearer)
+        ? { subjectId: await libraryKeyHash(bearer), subjectType: LIBRARY_KEY_SUBJECT, email: "" }
+        : { error: errorResponse("unauthenticated", "Authentication failed", 401, requestId) }
+      : await timings.measure("edge_auth", () => resolveActor(request, env, requestId));
     if ("error" in sessionResult) return sessionResult.error;
 
     const headers = new Headers();

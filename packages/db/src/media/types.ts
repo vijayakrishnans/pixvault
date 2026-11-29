@@ -224,6 +224,12 @@ export interface MediaRepository {
   /** Count one download if the link is live and under its limit; false when the limit is reached. */
   consumeShareDownload(id: string, at: Date): Promise<MediaResult<boolean>>;
   // upload links (PV6)
+  createApiKey(input: ApiKeyInput): Promise<MediaResult<ApiKey>>;
+  listApiKeys(orgId: string, libraryId: string): Promise<MediaResult<ApiKey[]>>;
+  countActiveApiKeys(orgId: string, libraryId: string, at: Date): Promise<MediaResult<number>>;
+  getApiKeyByHash(keyHash: string): Promise<MediaResult<ApiKey>>;
+  revokeApiKey(orgId: string, libraryId: string, id: string, by: string, at: Date): Promise<MediaResult<ApiKey>>;
+  touchApiKey(id: string, at: Date): Promise<MediaResult<boolean>>;
   createUploadLink(input: UploadLinkInput): Promise<MediaResult<UploadLink>>;
   listUploadLinks(orgId: string, libraryId: string, limit: number): Promise<MediaResult<UploadLink[]>>;
   getUploadLinkByTokenHash(tokenHash: string): Promise<MediaResult<UploadLink>>;
@@ -242,6 +248,34 @@ export interface UploadLinkLimits {
   maxTotalBytes: number;
   /** MIME patterns like "image/*" or "application/pdf"; empty means any type the library allows. */
   allowedTypes: string[];
+}
+
+/** A library API key (PV9). Only the hash of the secret is stored. */
+export type ApiKeyRole = "viewer" | "uploader" | "editor";
+export interface ApiKey {
+  id: string;
+  orgId: string;
+  libraryId: string;
+  label: string;
+  role: ApiKeyRole;
+  prefix: string;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+export interface ApiKeyInput {
+  orgId: string;
+  libraryId: string;
+  label: string;
+  role: ApiKeyRole;
+  prefix: string;
+  keyHash: string;
+  createdBy: string;
+  expiresAt: Date | null;
+  at: Date;
 }
 
 export interface UploadLink {
