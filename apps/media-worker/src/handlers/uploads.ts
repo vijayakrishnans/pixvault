@@ -18,6 +18,7 @@ import { kickPipeline, pipelineFor } from "./pipeline.js";
 import { orgSuspended } from "../serving.js";
 import type { Ctx } from "../ctx.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
+import { fileEvent } from "../file-events.js";
 import { logError, logInfo } from "../log.js";
 import { indexFor, IndexCallError } from "../index-do/client.js";
 import type { CommitResult, FileRow, SessionRow } from "../index-do/core.js";
@@ -192,6 +193,7 @@ export async function handleCreateUpload(ctx: Ctx, request: Request, orgId: stri
       });
       await settle(ctx, orgId, libraryId, result);
       await kickPipeline(ctx, orgId, libraryId, result.file, pipe.requireSafety);
+      await fileEvent(ctx, a.lib, "file.uploaded", result.file, { deduplicated: true });
       return successResponse({ file: toPublicFile(result.file, a.lib, ctx.env), deduplicated: true }, ctx.requestId, 200);
     } catch (e) {
       if (e instanceof IndexCallError && e.code === "conflict") return errorResponse("conflict", "A file already exists at this path", 409, ctx.requestId);
@@ -360,6 +362,7 @@ export async function handleCommitUpload(ctx: Ctx, orgId: string, libraryId: str
     await step("settle", () => settle(ctx, orgId, libraryId, result));
     await kickPipeline(ctx, orgId, libraryId, result.file, pipe.requireSafety);
     logInfo(ctx.requestId, "commit.done", { session: s.id, size: s.size, deduplicated: result.deduplicated, ms: Date.now() - t0 });
+    await fileEvent(ctx, o.a.lib, "file.uploaded", result.file, { deduplicated: result.deduplicated });
     return successResponse({ file: toPublicFile(result.file, o.a.lib, ctx.env), deduplicated: result.deduplicated }, ctx.requestId);
   } catch (e) {
     if (e instanceof IndexCallError && e.code === "conflict") {

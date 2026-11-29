@@ -9,6 +9,7 @@ import { storeFor } from "../storage/stores.js";
 import { createSqlExecutor } from "@saas/db/d1";
 import { createMediaRepository, managedPrefix } from "@saas/db/media";
 import type { Env } from "../env.js";
+import { appendFileEvent, eventsFor } from "../file-events.js";
 import type { FileRow } from "../index-do/core.js";
 import { indexFor } from "../index-do/client.js";
 import { stripLocation, sniff } from "./metadata.js";
@@ -156,6 +157,18 @@ export async function runPipeline(env: Env, p: PipelineParams, step: Step, now: 
         nowIso: now().toISOString(),
       }),
     );
+    if (status === "held" || status === "flagged") {
+      // Teams hear about held files through webhooks (file.flagged); the reason is a code, never model output.
+      await step.do("event", RETRY, async () => {
+        const events = eventsFor(env);
+        const f = await idx.call<FileRow | null>({ op: "getFile", id: p.fileId });
+        const lib = repo ? await repo.getLibrary(p.orgId, p.libraryId) : null;
+        if (events && f && lib?.ok) {
+          await appendFileEvent(events, { type: "file.flagged", lib: lib.value, file: f, actorType: "system", actorId: "media-pipeline", requestId: `pipeline-${p.fileId}`, at: now(), extra: { reason: String(note ?? status).split(":")[0] } });
+        }
+        return true;
+      });
+    }
     return status;
   } catch (e) {
     // Out of retries: hold the file and record the failure for a replay. Never serve it unchecked.

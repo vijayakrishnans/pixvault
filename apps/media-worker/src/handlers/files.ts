@@ -8,6 +8,7 @@ import { DEFAULT_MEDIA_LIMITS, type PublicFile, type PublicFileVersion } from "@
 import { authorizeOnLibrary, hasAnyStanding, loadFacts } from "../access.js";
 import type { Ctx } from "../ctx.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
+import { fileEvent } from "../file-events.js";
 import { indexFor, IndexCallError } from "../index-do/client.js";
 import type { FileRow, FileType, ListFilter } from "../index-do/core.js";
 import { filePublicId, libraryPublicId } from "../ids.js";
@@ -202,9 +203,11 @@ export async function handleDeleteFile(ctx: Ctx, url: URL, orgId: string, librar
       const store = await storeFor(ctx.env, orgId, libraryId);
       for (const key of r.deleteKeys) await store.delete(key);
       if (r.releasedBytes > 0) await ctx.repo.releaseStorage(orgId, r.releasedBytes, now);
+      await fileEvent(ctx, l.a.lib, "file.deleted", l.file, { permanent: true });
       return successResponse({ purged: true, releasedBytes: r.releasedBytes }, ctx.requestId);
     }
     const f = await l.idx.call<FileRow>({ op: "trash", id: fileId, nowIso: now.toISOString() });
+    await fileEvent(ctx, l.a.lib, "file.deleted", f, { permanent: false });
     return successResponse({ file: toPublicFile(f, l.a.lib, ctx.env) }, ctx.requestId);
   } catch (e) {
     if (e instanceof IndexCallError && e.code === "not_found") return nf(ctx);
@@ -220,6 +223,7 @@ export async function handleRestoreFile(ctx: Ctx, orgId: string, libraryId: stri
   if (!(await authorizeOnLibrary(ctx.env, ctx.actor, "file.restore", l.a.lib, l.a.facts, ctx.requestId))) return nf(ctx);
   try {
     const f = await l.idx.call<FileRow>({ op: "restore", id: fileId, nowIso: ctx.now().toISOString() });
+    await fileEvent(ctx, l.a.lib, "file.restored", f);
     return successResponse({ file: toPublicFile(f, l.a.lib, ctx.env) }, ctx.requestId);
   } catch (e) {
     if (e instanceof IndexCallError && e.code === "conflict") return errorResponse("conflict", "Another file now uses this path", 409, ctx.requestId);
@@ -305,7 +309,10 @@ export async function handleUpdateFile(ctx: Ctx, request: Request, orgId: string
   if (body.folder !== undefined || body.name !== undefined) {
     const moved = await moveOneFile(ctx, l, body.folder, body.name);
     if (moved instanceof Response) return moved;
-    if (body.visibility === undefined) return successResponse({ file: toPublicFile(moved, l.a.lib, ctx.env) }, ctx.requestId);
+    if (body.visibility === undefined) {
+      await fileEvent(ctx, l.a.lib, "file.updated", moved, { changes: Object.keys(body).filter((k) => k === "name" || k === "folder") });
+      return successResponse({ file: toPublicFile(moved, l.a.lib, ctx.env) }, ctx.requestId);
+    }
     l.file = moved;
   }
   if (body.visibility !== "public" && body.visibility !== "private") return nf(ctx);
@@ -314,6 +321,7 @@ export async function handleUpdateFile(ctx: Ctx, request: Request, orgId: string
     const { requireSafety } = await pipelineFor(ctx, orgId, l.file.mime, body.visibility);
     const f = await l.idx.call<FileRow>({ op: "setVisibility", id: fileId, visibility: body.visibility, nowIso: ctx.now().toISOString(), requireSafety });
     await kickPipeline(ctx, orgId, libraryId, f, requireSafety, `v${ctx.now().getTime().toString(36)}`);
+    await fileEvent(ctx, l.a.lib, "file.updated", f, { changes: Object.keys(body).filter((k) => k === "name" || k === "folder" || k === "visibility") });
     return successResponse({ file: toPublicFile(f, l.a.lib, ctx.env) }, ctx.requestId);
   } catch (e) {
     if (e instanceof IndexCallError && e.code === "not_found") return nf(ctx);

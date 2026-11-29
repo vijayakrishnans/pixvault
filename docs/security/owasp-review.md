@@ -232,6 +232,12 @@ Each PR says which of these it touches and what it did:
 - **A05:** the OpenAPI document is public and static (no data), served with a 1-hour cache.
 - **A04/A08:** contract tests call every documented operation, so the document can't promise less checking than the service does.
 
+### File webhooks (PV-58): how the checklist was met
+- **A01:** events go to the org's own endpoints only (the webhooks worker matches subscriptions per org); subscribing needs the org's webhook write permission (checked by webhooks-worker through policy), and the app shows the card only to managers.
+- **A02/A08:** deliveries are signed (HMAC-SHA256 over timestamp and body) by the existing webhooks worker; the signing secret stays in the console flow.
+- **Privacy:** payloads carry the file's identity (id, path, name, size, type, SHA-256, visibility, status) and never bytes, public or signed URLs, EXIF or model output; a hold carries only its reason code. A test checks this.
+- **A10:** delivery to customer URLs is the existing webhooks worker's (unchanged here).
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

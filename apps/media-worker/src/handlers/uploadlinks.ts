@@ -24,6 +24,7 @@ import { publicSharingAllowed, sharingOff } from "../sharing.js";
 import { TOKEN_RE, newShareToken, tokenHash } from "../shares/secrets.js";
 import { startPipeline } from "../pipeline/start.js";
 import { notify } from "./notifications.js";
+import { appendFileEvent, eventsFor } from "../file-events.js";
 
 /** The biggest file a guest can send: serve-worker reads the form into memory, and Workers cap request bodies. */
 export const GUEST_MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -300,6 +301,10 @@ export async function handleUploadLinkUpload(env: Env, request: Request, url: UR
     await startPipeline(env, { orgId: link.orgId, libraryId: link.libraryId, fileId: result.file.id, sha256: sha, requireSafety: true }, "u");
     // The link's owner hears about arrivals: one notification per link per hour, counting the files.
     const lib = await repo.getLibrary(link.orgId, link.libraryId);
+    const events = eventsFor(env);
+    if (events && lib.ok) {
+      await appendFileEvent(events, { type: "file.uploaded", lib: lib.value, file: result.file, actorType: "upload_link", actorId: uploadLinkPublicId(link.id), requestId, at: now, extra: { viaUploadLink: uploadLinkPublicId(link.id) } });
+    }
     await notify({ repo, requestId }, [{
       orgId: link.orgId,
       libraryId: link.libraryId,

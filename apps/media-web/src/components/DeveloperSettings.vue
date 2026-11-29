@@ -87,6 +87,22 @@
       <p class="pv-muted small">{{ $t("developer.webdavNote") }}</p>
     </div>
 
+    <div v-if="hooks" class="pv-card" data-test="webhooks">
+      <div class="head">
+        <h3>{{ $t("developer.webhooks") }}</h3>
+        <span class="pv-muted small">{{ $t("developer.webhooksIntro") }}</span>
+      </div>
+      <p v-if="!hooks.length" class="pv-muted small">
+        {{ $t("developer.noEndpoints") }} <a v-if="consoleUrl" :href="consoleUrl" target="_blank" rel="noopener">{{ $t("developer.openConsole") }}</a>
+      </p>
+      <div v-for="h in hooks" :key="h.endpoint.id" class="hook" :data-test="`hook-${h.endpoint.id}`">
+        <div class="mono">{{ h.endpoint.url }} <el-tag size="small" :type="h.endpoint.status === 'active' ? 'success' : 'info'">{{ h.endpoint.status }}</el-tag></div>
+        <div class="row">
+          <el-checkbox v-for="t in eventTypes" :key="t" :model-value="!!h.subs[t]" :disabled="busyHook" :data-test="`hook-${t}`" @change="(v) => toggle(h, t, v)">{{ t }}</el-checkbox>
+        </div>
+      </div>
+    </div>
+
     <el-dialog v-model="shown" :title="$t('developer.newKey')" width="520px" :close-on-click-modal="false" data-test="key-secret-dialog" @closed="secret = ''">
       <el-alert type="warning" :closable="false" :title="$t('developer.onceOnly')" />
       <pre class="config secret" data-test="key-secret">{{ secret }}</pre>
@@ -103,10 +119,13 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { api } from "@/api/client";
 import { CLIENTS, KEY_PLACEHOLDER, keyRolesFor } from "@/utils/clientConfigs";
 
+/** The file events Pixvault sends to webhooks (PV-58). */
+export const FILE_EVENT_TYPES = ["file.uploaded", "file.updated", "file.deleted", "file.restored", "file.flagged"];
+
 export default {
   name: "DeveloperSettings",
   props: { org: { type: String, required: true }, lib: { type: String, required: true }, myRole: { type: String, default: null } },
-  data: () => ({ keys: [], form: { label: "", role: "uploader", expires: 90 }, busy: false, secret: "", shown: false, client: "sharex", clients: CLIENTS, placeholder: KEY_PLACEHOLDER }),
+  data: () => ({ keys: [], form: { label: "", role: "uploader", expires: 90 }, busy: false, secret: "", shown: false, client: "sharex", clients: CLIENTS, placeholder: KEY_PLACEHOLDER, hooks: null, busyHook: false, eventTypes: FILE_EVENT_TYPES }),
   computed: {
     roles() {
       return keyRolesFor(this.myRole);
@@ -114,10 +133,15 @@ export default {
     apiBase() {
       return api.base;
     },
+    consoleUrl() {
+      const m = /^pixvault-media-web-([a-z0-9]+)\.(.+)$/.exec(window.location.hostname);
+      return m ? `https://pixvault-web-console-next-${m[1]}.${m[2]}` : null;
+    },
   },
   mounted() {
     if (!this.roles.includes(this.form.role)) this.form.role = this.roles[0] ?? "viewer";
     this.load();
+    if (this.myRole === "manager") this.loadHooks();
   },
   beforeUnmount() {
     this.secret = "";
@@ -128,6 +152,35 @@ export default {
         this.keys = (await api.libraries.apiKeys(this.org, this.lib)).apiKeys;
       } catch (e) {
         ElMessage.error(e.message);
+      }
+    },
+    /** Org webhook endpoints and their file-event subscriptions; hidden for anyone who can't manage webhooks. */
+    async loadHooks() {
+      try {
+        const { endpoints } = await api.orgs.webhookEndpoints(this.org);
+        const hooks = [];
+        for (const endpoint of endpoints) {
+          const { subscriptions } = await api.orgs.webhookSubscriptions(this.org, endpoint.id);
+          hooks.push({ endpoint, subs: Object.fromEntries(subscriptions.filter((x) => FILE_EVENT_TYPES.includes(x.eventType)).map((x) => [x.eventType, x.id])) });
+        }
+        this.hooks = hooks;
+      } catch {
+        this.hooks = null;
+      }
+    },
+    async toggle(h, type, on) {
+      this.busyHook = true;
+      try {
+        if (on) h.subs = { ...h.subs, [type]: (await api.orgs.subscribeWebhook(this.org, h.endpoint.id, type)).subscription.id };
+        else {
+          await api.orgs.unsubscribeWebhook(this.org, h.subs[type]);
+          const { [type]: _gone, ...rest } = h.subs;
+          h.subs = rest;
+        }
+      } catch (e) {
+        ElMessage.error(e.message);
+      } finally {
+        this.busyHook = false;
       }
     },
     async create() {
@@ -191,5 +244,6 @@ export default {
 .dav { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 8px; }
 .dav dt { font-weight: 600; }
 .dav dd { margin: 0; overflow-wrap: anywhere; }
+.hook { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--el-border-color-lighter); }
 .dav code { font-family: ui-monospace, monospace; font-size: 12px; }
 </style>

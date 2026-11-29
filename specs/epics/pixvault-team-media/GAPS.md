@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-57._
+_Last updated: 2026-11-29, PV-58._
 
 ## Blocked
 
@@ -122,7 +122,6 @@ _Last updated: 2026-11-29, PV-57._
 | G61 | **Only images are moderated** | A public non-image on a free plan (a PDF, a video) goes through the pipeline but isn't classified (`moderation: not_applicable`) and is served afterwards. Videos and PDFs could carry unsafe content. | Image moderation covers the brief's main risk (an image host). Video and PDF need frame or page extraction, which the Workers runtime doesn't offer. | Video frames via Stream or a container, PDFs via page rendering: PV9; meanwhile abuse reports and takedown (PV-24) cover them |
 | G62 | **Moderation is one model's judgement, with no hash matching** | False positives hold good files (a person approves them); false negatives serve bad ones until reported. There's no known-CSAM hash matching in the pipeline. | Workers AI vision model with a strict JSON contract; anything unclear holds the file; nothing the model says is stored. Cloudflare's CSAM Scanning Tool works on zones, and serving is on workers.dev. | CSAM scanning once serving has a zone (W-5, W-6); an evaluation set of synthetic cases, PV11 |
 | G63 | **ImageNet labels as tags; no search over them** | Tags are resnet-50's ImageNet classes (only those it scores ≥ 0.4, at most 3), e.g. "tabby cat", not descriptive keywords. Nothing searches them yet. | A cheap baseline that stays inside the account; tags are stored on the file. | A captioning model for descriptive tags and FTS over names and tags, PV5 |
-| G64 | **No notification when a file is flagged or held** | Editors learn about the review queue only by opening it. No `file.flagged` webhook. | The queue is `GET …/files?review=1`. Notifications and webhooks need the events outbox (G26). | PV5 (events), with `file.flagged` |
 | G65 | **Platform operators are a hand-filled table** | Granting an operator means a D1 insert by a Cloudflare account admin (`platform_media_operators`). The baseline's admin-worker support roles aren't reachable through the edge. | A table outside the repo, which is public. Ids only. The tenancy rule (`org_id NOT NULL` on every `media_` table) stays intact because the table isn't a tenant table. | An operator role in the platform's own identity model, PV11 |
 | G66 | **Nobody is told about reports or takedowns** | Teams don't learn that a file was reported or taken down; reporters get no reply. | Cases keep the reporter's optional address for a manual reply. | Mention emails exist since PV-38 (notifications-worker template `media.comment_mention`); takedown and report emails use the same path, PV11 |
 | G67 | **No appeal flow** | A team can't contest a takedown in the product. | Operators can reinstate through the API. | PV11 |
@@ -146,11 +145,13 @@ _Last updated: 2026-11-29, PV-57._
 | G113 | **WebDAV lives on the API host, signed in with library keys, not a dav-worker with app passwords** | Differently from design §2.4: `/dav/` on api-edge, handled by media-worker; the password is a library API key; `media_dav_credentials` stays unused. Each mount is one library. | One credential kind, with caps, expiry, revocation and the Developer tab already built and tested; no new worker to deploy. | Revisit if per-user, multi-library mounts are wanted (`dav.<domain>` with the domain, W-6) |
 | G114 | **WebDAV: no locks, no PROPPATCH, no folder copies, 50 MB per PUT** | macOS Finder mounts read-only (it needs LOCK); clients that set properties get 405; copying a folder gets 403; bigger files must use the app or `/v1`. PROPFIND lists at most 1,000 entries per folder and refuses `Depth: infinity`. | Class 1 subset covering file managers, rclone and sync apps; a Worker buffers each PUT to hash it. | Locks (class 2) if Finder write support is asked for |
 | G115 | **The OpenAPI document covers what a key can do, not the whole app API** | Members, storage, links, collections, comments, notifications and the app's session routes aren't in `/api/v1/openapi.json`. | The document is the public contract for keys, and every operation in it is contract-tested; app routes can change with the app. | Add operations as keys gain them |
+| G116 | **No `share.opened` event, and webhook endpoints are made in Org admin** | Design §4 lists `share.opened`; it isn't sent (public sharing is off in prod until W-5/W-6). Endpoints (URL and secret) are created in the Cirrus console; the app only subscribes them to file events. | The five file events cover what teams automate on; one secret-handling screen (the console's) instead of two. | `share.opened` with public sharing in prod |
 
 ## Closed
 
 | # | Item | Closed by |
 |---|---|---|
+| G64 | No notification when a file is flagged or held | PV-58: `file.flagged` webhook (and in-app notifications since PV-51 for mentions, roles and arrivals) |
 | G105 | No short `/api/v1/libraries/{lib}` paths | PV-57: `/api/v1/libraries/{lib}/…` for keys, with the OpenAPI document |
 | G103 | Idempotency replays scoped by org, not by caller | PV-56: replays keyed on the caller's credential (`idem:v2`); no credential, no replay |
 | G104 | No screen for API keys | PV-53: the Developer tab (create, list, revoke; client configs) |

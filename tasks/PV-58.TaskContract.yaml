@@ -1,0 +1,27 @@
+# PV-58: PV9, file events for webhooks. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-58
+spec:
+  goal: "File events for webhooks: file.uploaded, file.updated, file.deleted, file.restored and file.flagged go to the event log (events only, not audit) from every path that changes a file, including guest uploads and safety holds, with the file's identity and never its bytes, URLs or location data; managers subscribe the team's webhook endpoints to them in the Developer tab."
+  affects:
+    - default/pixvault/media-worker
+    - default/pixvault/media-web
+    - default/pixvault/media-worker-tests
+    - default/pixvault/media-web-tests
+    - apps/media-worker/**
+    - apps/media-web/**
+    - tests/media-worker/**
+    - tests/media-web/**
+    - docs/clients/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "uploads (including deduplicated and guest ones), updates, trashing, purging, restoring and safety holds each append the matching file event (test)"
+    - "event payloads carry no URLs, signatures, location data or model output (test)"
+    - "the app's event list equals the server's, and subscribes endpoints through the org webhooks API (test)"
+    - "on stage, an endpoint subscribed to file.uploaded receives a signed delivery after an upload (deployed stage check)"
+  gates: []

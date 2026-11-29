@@ -93,6 +93,11 @@ export function createClient({ base = apiBase(), fetchImpl = (...a) => globalThi
       list: () => request("GET", "/v1/organizations"),
       create: (name, slug) => request("POST", "/v1/organizations", slug ? { name, slug } : { name }),
       members: (org) => request("GET", `/v1/organizations/${encodeURIComponent(org)}/members`),
+      // Webhooks (PV-58): endpoints are made in the org console; the app subscribes them to file events.
+      webhookEndpoints: (org) => request("GET", `/v1/organizations/${encodeURIComponent(org)}/webhooks/endpoints`),
+      webhookSubscriptions: (org, endpointId) => request("GET", `/v1/organizations/${encodeURIComponent(org)}/webhooks/endpoints/${encodeURIComponent(endpointId)}/subscriptions`),
+      subscribeWebhook: (org, endpointId, eventType) => request("POST", `/v1/organizations/${encodeURIComponent(org)}/webhooks/subscriptions`, { endpointId, eventType }),
+      unsubscribeWebhook: (org, subscriptionId) => request("DELETE", `/v1/organizations/${encodeURIComponent(org)}/webhooks/subscriptions/${encodeURIComponent(subscriptionId)}`),
     },
     // In-app notifications (PV-51): the caller's own, across teams.
     notifications: {
