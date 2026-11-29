@@ -23,6 +23,7 @@ import { mimeAllowed, monthOf, normalizeFolder, validName } from "./uploads.js";
 import { publicSharingAllowed, sharingOff } from "../sharing.js";
 import { TOKEN_RE, newShareToken, tokenHash } from "../shares/secrets.js";
 import { startPipeline } from "../pipeline/start.js";
+import { notify } from "./notifications.js";
 
 /** The biggest file a guest can send: serve-worker reads the form into memory, and Workers cap request bodies. */
 export const GUEST_MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -297,6 +298,20 @@ export async function handleUploadLinkUpload(env: Env, request: Request, url: UR
     for (const key of result.deleteKeys) await bucket.delete(key);
     await repo.recordUpload(link.orgId, monthOf(now), result.file.size, result.storedBytes, now);
     await startPipeline(env, { orgId: link.orgId, libraryId: link.libraryId, fileId: result.file.id, sha256: sha, requireSafety: true }, "u");
+    // The link's owner hears about arrivals: one notification per link per hour, counting the files.
+    const lib = await repo.getLibrary(link.orgId, link.libraryId);
+    await notify({ repo, requestId }, [{
+      orgId: link.orgId,
+      libraryId: link.libraryId,
+      recipient: link.createdBy,
+      kind: "upload_received",
+      actor: null,
+      fileId: result.file.id,
+      data: { libraryName: lib.ok ? lib.value.name : "", folder: link.folderPath, linkLabel: link.label, reviewRequired: link.requiresReview },
+      dedupeKey: `upl:${link.id}:${now.toISOString().slice(0, 13)}`,
+      bump: true,
+      at: now,
+    }]);
     return successResponse({ file: { name: where.name, size, status: result.file.status, reviewed: link.requiresReview } }, requestId, 201);
   } catch (e) {
     await repo.releaseUpload(link.id, size);

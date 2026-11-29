@@ -4,6 +4,7 @@
 // emailed once through notifications-worker, best effort: the comment never fails because an email couldn't go.
 
 import { buildIdempotencyKey, enqueueNotification } from "@saas/notifications-client";
+import { notify, recipientOf } from "./notifications.js";
 import { uuidFromPublicId, uuidToHex } from "@saas/db/ids";
 import type { LibraryMember } from "@saas/db/media";
 import type { Ctx } from "../ctx.js";
@@ -111,11 +112,14 @@ export async function handleAddComment(ctx: Ctx, request: Request, orgId: string
 
   // Keep only mentions of people who can see the file; others are dropped silently (no hint who exists).
   let targets: LibraryMember[] = [];
+  // Everyone mentioned gets an in-app notification; those with an address also get an email.
+  let mentioned: LibraryMember[] = [];
   if ((asked as string[]).length) {
     const members = await ctx.repo.listMembers(orgId, libraryId);
     if (members.ok) {
       const allowed = mentionable(members.value, l.file, ctx.actor.subjectId);
       targets = [...new Set(asked as string[])].map((m) => allowed.get(m)).filter((m): m is LibraryMember => !!m);
+      mentioned = targets;
       // Org members' memberships carry no email (guests' do): look theirs up in the platform's users.
       const missing = targets.filter((m) => !m.email).map((m) => uuidFromPublicId(m.principalId)).filter((u): u is NonNullable<typeof u> => !!u);
       if (missing.length) {
@@ -130,13 +134,25 @@ export async function handleAddComment(ctx: Ctx, request: Request, orgId: string
   try {
     c = await l.idx.call<CommentRow>({
       op: "addComment",
-      input: { id: crypto.randomUUID(), fileId, author: actorUuid(ctx.actor.subjectId), body: (b!.body as string).trim(), mentions: targets.map((m) => m.principalId), nowIso: now.toISOString() },
+      input: { id: crypto.randomUUID(), fileId, author: actorUuid(ctx.actor.subjectId), body: (b!.body as string).trim(), mentions: mentioned.map((m) => m.principalId), nowIso: now.toISOString() },
     });
   } catch (e) {
     if (e instanceof IndexCallError && e.code === "not_found") return nf(ctx);
     if (e instanceof IndexCallError && e.code === "invalid_state") return validationError(ctx.requestId, { body: [e.message] });
     throw e;
   }
+
+  await notify(ctx, mentioned.map((m) => ({
+    orgId,
+    libraryId,
+    recipient: recipientOf(m.principalId),
+    kind: "comment_mention" as const,
+    actor: actorUuid(ctx.actor.subjectId),
+    fileId,
+    data: { actorName: ctx.actor.email || null, fileName: l.file.name, libraryName: l.a.lib.name, excerpt: c.body.length > 140 ? `${c.body.slice(0, 139)}…` : c.body },
+    dedupeKey: `mention:${c.id}:${m.principalId}`,
+    at: now,
+  })));
 
   // Mention emails: best effort, one per person per comment (idempotent).
   const link = ctx.env.APP_BASE ? `${ctx.env.APP_BASE}/o/${orgPublicId(orgId)}/l/${libraryPublicId(libraryId)}` : "";
@@ -156,7 +172,7 @@ export async function handleAddComment(ctx: Ctx, request: Request, orgId: string
     );
     if (!r.ok && r.reason !== "no_binding") logError(ctx.requestId, "comment.mention", r.reason);
   }
-  return successResponse({ comment: toPublicComment(c), mentioned: targets.length }, ctx.requestId, 201);
+  return successResponse({ comment: toPublicComment(c), mentioned: mentioned.length }, ctx.requestId, 201);
 }
 
 /** PATCH …/files/{fil}/comments/{cmt} { body } (author) | { resolved } (author, editors, managers) */

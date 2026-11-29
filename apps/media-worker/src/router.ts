@@ -74,6 +74,7 @@ import {
 } from "./ids.js";
 import { LIBRARY_KEY_SUBJECT } from "@saas/contracts/library-keys";
 import type { ApiKeyRole } from "@saas/db/media";
+import { handleListNotifications, handleReadNotifications } from "./handlers/notifications.js";
 import { handleCreateApiKey, handleListApiKeys, handleRevokeApiKey, keyActor } from "./handlers/apikeys.js";
 
 export interface ActorContext {
@@ -138,6 +139,8 @@ const FILE_VERSIONS_RE = new RegExp(`${LIB}\\/files\\/([^/]+)\\/versions$`);
 const FILE_VERSION_RESTORE_RE = new RegExp(`${LIB}\\/files\\/([^/]+)\\/versions\\/(\\d{1,6})\\/restore$`);
 const MEDIA_USAGE_RE = /^\/v1\/organizations\/([^/]+)\/media-usage$/;
 const GUEST_LIBRARIES = "/v1/media/libraries";
+const NOTIFICATIONS = "/v1/media/notifications";
+const NOTIFICATIONS_READ = "/v1/media/notifications/read";
 const ACCEPT_INVITATIONS = "/v1/media/invitations/accept";
 const ABUSE_INTAKE = "/v1/media/abuse-reports";
 const ADMIN_CASES = "/v1/media/admin/abuse-cases";
@@ -275,6 +278,8 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
       if (!keyId) return nf();
       return method === "DELETE" ? await handleRevokeApiKey(ctx, orgId, libId, keyId) : methodNotAllowed(requestId);
     }
+    if (path === NOTIFICATIONS) return method === "GET" ? await handleListNotifications(ctx, url) : methodNotAllowed(requestId);
+    if (path === NOTIFICATIONS_READ) return method === "POST" ? await handleReadNotifications(ctx, request) : methodNotAllowed(requestId);
     if (path === GUEST_LIBRARIES) {
       return method === "GET" ? await handleListGuestLibraries(ctx) : methodNotAllowed(requestId);
     }

@@ -433,5 +433,18 @@
       "endpoint": "The endpoint didn't answer. Check the address (https, no path).",
       "other": "The bucket refused a step. Check its permissions and try again."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications, {n} unread",
+    "empty": "Nothing new. Mentions, new roles and files sent through your upload links show up here.",
+    "markAll": "Mark all as read",
+    "more": "Show older",
+    "comment_mention": "{actor} mentioned you on {file} in {library}",
+    "library_role": "{actor} made you {role} in {library}",
+    "upload_received": "{count} file(s) arrived through {link} in {library}",
+    "someone": "A teammate",
+    "yourLink": "your upload link",
+    "review": "waiting for review"
   }
 }

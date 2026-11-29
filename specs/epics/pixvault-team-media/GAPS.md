@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-50._
+_Last updated: 2026-11-29, PV-51._
 
 ## Blocked
 
@@ -60,7 +60,7 @@ _Last updated: 2026-11-29, PV-50._
 | G89 | ImgHub's `PublicBrowse.vue` as an app view (IH-105) | A server-rendered gallery page on serve-worker (`/<org>/<lib>/_gallery/<id>`), no script, showing one public collection's public files | No app code on the public serving host; the page CSP allows no script | No search, folders or paging on a gallery (first 500 files) | Kept; paging if asked |
 | G90 | Reordering a collection | Files keep the order they were added in | Not on PV6's done-when | No drag-to-reorder | With the app's collection view, PV6 UI or later |
 | G91 | Mentioning anyone who can see the file | Only explicit library members (and guests) can be mentioned; org owners and admins who reach the library implicitly, and members who join through "everyone in the org", aren't in the list | Mentions are checked against the library's member list | Implicit members get no mention email | With the app's mention picker, PV6 UI |
-| G92 | Emails delivered | No email from Pixvault is delivered yet, on stage or prod: notifications-worker sends through Cloudflare Email from `no-reply@mail.pixvault.example.com`, a placeholder domain the account doesn't own, so every send fails (`domain is not owned by the same account`). Mentions are queued and recorded (PV-39, checked on stage); login and invitation emails are affected the same way | The product domain doesn't exist yet (W-6) | People aren't emailed about mentions; on prod, sign-in by emailed code can't work either | Email routing will be done later, with the domain (the user's decision); then set `EMAIL_FROM_ADDRESS` on it |
+| G92 | Emails delivered | No email from Pixvault is delivered yet, on stage or prod: notifications-worker sends through Cloudflare Email from `no-reply@mail.pixvault.example.com`, a placeholder domain the account doesn't own, so every send fails (`domain is not owned by the same account`). Mentions are queued and recorded (PV-39, checked on stage); login and invitation emails are affected the same way | The product domain doesn't exist yet (W-6) | People aren't emailed about mentions (they're told in the app since PV-51); on prod, sign-in by emailed code can't work either | Email routing will be done later, with the domain (the user's decision); then set `EMAIL_FROM_ADDRESS` on it. Meanwhile in-app notifications (PV-51) reach people without email: mentions, new library roles and upload-link arrivals |
 | G93 | Activity for share and upload links | Share-link and upload-link creation and revocation live in D1, not the index, so they aren't in the activity log; files that arrive through an upload link are | Their records sit outside the library's index | The log doesn't show who created or turned off a link (the link lists show creator and state) | Webhooks and events, PV11 |
 
 ## Missing (in the design for a closed milestone, not built)
@@ -139,6 +139,9 @@ _Last updated: 2026-11-29, PV-50._
 | G103 | **Idempotency replays are scoped by org, not by caller** | The edge's replay cache (from the baseline) keys a saved response by org path and Idempotency-Key, so another caller in the same org who sends the same key could get it back. Keys are random per request, so this needs a guessed or leaked key. | Unchanged in PV-49; noted because keys add callers. | Scope replays to the caller (the fix Cirrus made upstream), PV9 |
 | G104 | **No screen for API keys yet** | Keys are API-only: `POST/GET …/libraries/{lib}/api-keys`, `DELETE …/api-keys/{key}`. | The API and its tests (PV-49). | The Developer tab, PV9 |
 | G105 | **No short `/api/v1/libraries/{lib}` paths yet** | Keys use the same `/v1/organizations/{org}/libraries/{lib}/…` paths as the app. | One set of routes, tested once. | With the OpenAPI document, PV9 |
+| G106 | **Notifications arrive within a minute, not instantly** | The bell asks for new notifications every 60 seconds while the tab is visible; there's no push. | Polling is one cheap request a minute per open tab; the live socket is per library, not per person. | A per-person live channel, if people ask for it |
+| G107 | **Clicking a notification opens the library, not the file** | The app has no deep link to one file yet. | The notification names the file. | With a file deep link in the app |
+| G108 | **Few kinds of notification** | Only mentions, new library roles and upload-link arrivals. Files held by moderation, share-link opens and replies aren't notified. | The three that ask someone to act. | Alongside webhooks (PV9) |
 
 ## Closed
 

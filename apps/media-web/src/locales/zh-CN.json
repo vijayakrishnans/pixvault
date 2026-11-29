@@ -433,5 +433,18 @@
       "endpoint": "端点无响应。请检查地址（https，不含路径）。",
       "other": "存储桶拒绝了某一步。请检查其权限后重试。"
     }
+  },
+  "notifications": {
+    "title": "通知",
+    "open": "通知，{n} 条未读",
+    "empty": "暂无新消息。提及、新角色和通过上传链接收到的文件会显示在这里。",
+    "markAll": "全部标为已读",
+    "more": "显示更早的",
+    "comment_mention": "{actor} 在 {library} 的 {file} 中提到了你",
+    "library_role": "{actor} 将你在 {library} 中设为 {role}",
+    "upload_received": "{count} 个文件通过 {link} 到达 {library}",
+    "someone": "一位成员",
+    "yourLink": "你的上传链接",
+    "review": "等待审核"
   }
 }

@@ -47,3 +47,6 @@ export const parseFilePublicId = parse("fil");
 /** Library API keys (PV9): `key_<32 hex>`. */
 export const apiKeyPublicId = pub("key");
 export const parseApiKeyPublicId = parse("key");
+/** In-app notifications (PV-51): `ntf_<32 hex>`. */
+export const notificationPublicId = pub("ntf");
+export const parseNotificationPublicId = parse("ntf");

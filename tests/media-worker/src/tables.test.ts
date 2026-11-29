@@ -24,6 +24,7 @@ describe("media control tables", () => {
       "media_libraries",
       "media_library_invitations",
       "media_library_members",
+      "media_notifications",
       "media_org_limits",
       "media_org_status",
       "media_pipeline_failures",
