@@ -655,6 +655,27 @@ export function createMediaRepository(executor: SqlExecutor): MediaRepository {
       }
     },
 
+    async getMediaPlan(orgId) {
+      try {
+        const plan = await executor.execute<Row>(
+          `SELECT p.code, p.name FROM billing_subscriptions s JOIN billing_plans p ON p.id = s.plan_id
+           WHERE s.org_id = $1 AND s.status IN ('active', 'trialing') ORDER BY COALESCE(p.price_amount_cents, 0) DESC LIMIT 1`,
+          [orgId],
+        );
+        const ents = await executor.execute<Row>(
+          `SELECT entitlement_key, enabled, limit_value FROM billing_entitlements
+           WHERE org_id = $1 AND entitlement_key IN ('limit.media_storage_bytes', 'limit.media_uploads_month', 'limit.media_file_bytes', 'feature.byo_storage')`,
+          [orgId],
+        );
+        const entitlements: Record<string, { enabled: boolean; limit: number | null }> = {};
+        for (const e of ents.rows) entitlements[String(e.entitlement_key)] = { enabled: Number(e.enabled) === 1, limit: e.limit_value == null ? null : Number(e.limit_value) };
+        const row = plan.rows[0];
+        return { ok: true, value: { planCode: row ? String(row.code) : null, planName: row ? String(row.name) : null, entitlements } };
+      } catch {
+        return internal("Failed to read the org's plan");
+      }
+    },
+
     async recordPipelineFailure(input) {
       try {
         await executor.execute(

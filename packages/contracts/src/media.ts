@@ -280,6 +280,32 @@ export interface PublicMediaUsage {
 }
 
 /** Plan defaults when an org has no media_org_limits row (PV2; plans arrive in PV11). */
+/**
+ * Media limits by billing plan code (PV11, PV-65). billing-worker's catalog materialises these as entitlements;
+ * media-worker resolves an org's limits as: its media_org_limits override, else its materialised entitlement, else
+ * its plan's value here, else free. null means unlimited.
+ */
+export interface MediaPlanLimits {
+  storageBytesLimit: number | null;
+  uploadsPerMonthLimit: number | null;
+  maxFileBytes: number;
+  /** Bring-your-own storage (G98): attach a bucket, or migrate to one. */
+  byoStorage: boolean;
+}
+export const MEDIA_PLAN_LIMITS: Readonly<Record<string, MediaPlanLimits>> = {
+  free: { storageBytesLimit: 10 * 1024 ** 3, uploadsPerMonthLimit: 2000, maxFileBytes: 2 * 1024 ** 3, byoStorage: true },
+  pro: { storageBytesLimit: 100 * 1024 ** 3, uploadsPerMonthLimit: 20000, maxFileBytes: 5 * 1024 ** 3, byoStorage: true },
+  business: { storageBytesLimit: 1024 ** 4, uploadsPerMonthLimit: 200000, maxFileBytes: 5 * 1024 ** 3, byoStorage: true },
+  enterprise: { storageBytesLimit: null, uploadsPerMonthLimit: null, maxFileBytes: 5 * 1024 ** 3, byoStorage: true },
+};
+/** The billing entitlement keys for media limits. */
+export const MEDIA_ENTITLEMENTS = {
+  storageBytesLimit: "limit.media_storage_bytes",
+  uploadsPerMonthLimit: "limit.media_uploads_month",
+  maxFileBytes: "limit.media_file_bytes",
+  byoStorage: "feature.byo_storage",
+} as const;
+
 export const DEFAULT_MEDIA_LIMITS = {
   storageBytesLimit: 10 * 1024 * 1024 * 1024,
   uploadsPerMonthLimit: 2000,

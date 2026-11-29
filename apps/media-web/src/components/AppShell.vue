@@ -12,6 +12,11 @@
         </el-select>
       </div>
 
+      <router-link v-if="orgId" :to="{ name: 'usage', params: { org: orgId } }" class="lib" data-test="nav-usage" @click="menuOpen = false">
+        <el-icon><DataLine /></el-icon>
+        <span class="lib-name">{{ $t("nav.usage") }}</span>
+      </router-link>
+
       <div class="label">{{ $t("nav.libraries") }}</div>
       <nav class="libs" :aria-label="$t('nav.libraries')">
         <router-link

@@ -10,7 +10,6 @@
 import { backendKey, storeChoice, storeOf } from "../storage/stores.js";
 import type { Ctx } from "../ctx.js";
 import type { Env } from "../env.js";
-import { DEFAULT_MEDIA_LIMITS } from "@saas/contracts/media";
 import { createSqlExecutor } from "@saas/db/d1";
 import { createMediaRepository, managedPrefix, type MediaRepository, type UploadLink, type UploadLinkLimits } from "@saas/db/media";
 import { uuidToHex } from "@saas/db/ids";
@@ -24,6 +23,7 @@ import { publicSharingAllowed, sharingOff } from "../sharing.js";
 import { TOKEN_RE, newShareToken, tokenHash } from "../shares/secrets.js";
 import { startPipeline } from "../pipeline/start.js";
 import { notify } from "./notifications.js";
+import { resolveMediaLimits, within } from "../limits.js";
 import { appendFileEvent, eventsFor } from "../file-events.js";
 
 /** The biggest file a guest can send: serve-worker reads the form into memory, and Workers cap request bodies. */
@@ -243,14 +243,9 @@ export async function handleUploadLinkUpload(env: Env, request: Request, url: UR
   if (settings.maxUploadBytes !== null && size > settings.maxUploadBytes) return errorResponse("too_large", "This file is larger than the library allows", 413, requestId);
 
   // The team's quota, as for a member's upload.
-  const [o, usage] = await Promise.all([repo.getLimitOverrides(link.orgId), repo.getUsage(link.orgId, monthOf(now))]);
-  if (!o.ok || !usage.ok) return errorResponse("internal_error", "Service unavailable", 503, requestId);
-  const lim = {
-    storage: o.value?.storageBytesLimit ?? DEFAULT_MEDIA_LIMITS.storageBytesLimit,
-    uploads: o.value?.uploadsPerMonthLimit ?? DEFAULT_MEDIA_LIMITS.uploadsPerMonthLimit,
-    file: o.value?.maxFileBytes ?? DEFAULT_MEDIA_LIMITS.maxFileBytes,
-  };
-  if (size > lim.file || usage.value.storageBytes + size > lim.storage || usage.value.uploadsThisMonth + 1 > lim.uploads) {
+  const [lim, usage] = await Promise.all([resolveMediaLimits(repo, link.orgId), repo.getUsage(link.orgId, monthOf(now))]);
+  if (!lim || !usage.ok) return errorResponse("internal_error", "Service unavailable", 503, requestId);
+  if (size > lim.maxFileBytes || !within(usage.value.storageBytes, size, lim.storageBytesLimit) || !within(usage.value.uploadsThisMonth, 1, lim.uploadsPerMonthLimit)) {
     return errorResponse("quota_exceeded", "The team that shared this link has no room for this file", 412, requestId);
   }
 

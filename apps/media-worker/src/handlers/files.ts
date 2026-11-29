@@ -4,11 +4,12 @@
 // version still references the same bytes.
 
 import { storeFor } from "../storage/stores.js";
-import { DEFAULT_MEDIA_LIMITS, type PublicFile, type PublicFileVersion } from "@saas/contracts/media";
+import { type PublicFile, type PublicFileVersion } from "@saas/contracts/media";
 import { authorizeOnLibrary, hasAnyStanding, loadFacts } from "../access.js";
 import type { Ctx } from "../ctx.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
 import { fileEvent } from "../file-events.js";
+import { resolveMediaLimits } from "../limits.js";
 import { indexFor, IndexCallError } from "../index-do/client.js";
 import type { FileRow, FileType, ListFilter } from "../index-do/core.js";
 import { filePublicId, libraryPublicId } from "../ids.js";
@@ -271,17 +272,19 @@ export async function handleMediaUsage(ctx: Ctx, orgId: string): Promise<Respons
   const facts = await loadFacts(ctx.env, ctx.repo, ctx.actor, orgId, ctx.requestId);
   if (!facts.ok) return errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
   if (!hasAnyStanding(facts.facts)) return nf(ctx);
-  const [usage, o] = await Promise.all([ctx.repo.getUsage(orgId, monthOf(ctx.now())), ctx.repo.getLimitOverrides(orgId)]);
-  if (!usage.ok || !o.ok) return errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
+  const [usage, lim] = await Promise.all([ctx.repo.getUsage(orgId, monthOf(ctx.now())), resolveMediaLimits(ctx.repo, orgId)]);
+  if (!usage.ok || !lim) return errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
   return successResponse(
     {
       usage: {
         storageBytes: usage.value.storageBytes,
-        storageBytesLimit: o.value?.storageBytesLimit ?? DEFAULT_MEDIA_LIMITS.storageBytesLimit,
+        storageBytesLimit: lim.storageBytesLimit,
         uploadsThisMonth: usage.value.uploadsThisMonth,
-        uploadsPerMonthLimit: o.value?.uploadsPerMonthLimit ?? DEFAULT_MEDIA_LIMITS.uploadsPerMonthLimit,
-        maxFileBytes: o.value?.maxFileBytes ?? DEFAULT_MEDIA_LIMITS.maxFileBytes,
+        uploadsPerMonthLimit: lim.uploadsPerMonthLimit,
+        maxFileBytes: lim.maxFileBytes,
+        month: monthOf(ctx.now()),
       },
+      plan: { ...lim.plan, byoStorage: lim.byoStorage },
     },
     ctx.requestId,
   );

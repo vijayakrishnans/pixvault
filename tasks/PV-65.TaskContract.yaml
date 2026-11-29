@@ -1,0 +1,33 @@
+# PV-65: PV11, plans, quotas and the Usage page. Minted under milestone PV11; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-65
+spec:
+  goal: "Media limits come from billing plans: per-plan storage, monthly uploads, largest file and bring-your-own storage in MEDIA_PLAN_LIMITS and billing's catalog; media-worker resolves each org's limits as operator override, else materialised entitlement, else plan default, else free; BYO storage is gated by the plan feature; a Usage page shows the plan and usage."
+  affects:
+    - default/pixvault/contracts
+    - default/pixvault/billing-worker
+    - default/pixvault/media-worker
+    - default/pixvault/media-web
+    - default/pixvault/db
+    - default/pixvault/media-worker-tests
+    - default/pixvault/billing-worker-tests
+    - default/pixvault/media-web-tests
+    - packages/contracts/**
+    - packages/db/**
+    - apps/billing-worker/**
+    - apps/media-worker/**
+    - apps/media-web/**
+    - tests/media-worker/**
+    - tests/media-web/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "billing's catalog and the media defaults agree for every plan (test)"
+    - "a paid or trialing plan raises the limits, a canceled one doesn't; entitlements beat plan defaults and operator overrides beat both (test)"
+    - "uploads stop at the plan's monthly count; BYO storage follows the plan feature while moving back to managed storage is never refused (test)"
+    - "the Usage page shows the plan, storage, uploads and the largest file on stage (deployed stage check)"
+  gates: []

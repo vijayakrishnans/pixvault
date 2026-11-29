@@ -201,6 +201,8 @@ export interface MediaRepository {
   addStorage(orgId: string, bytes: number, at: Date): Promise<MediaResult<true>>;
   /** True when the org has no active or trialing subscription to a paid plan. */
   orgIsOnFreePlan(orgId: string): Promise<MediaResult<boolean>>;
+  /** The org's current plan (the highest-priced active or trialing subscription) and its media entitlements. */
+  getMediaPlan(orgId: string): Promise<MediaResult<{ planCode: string | null; planName: string | null; entitlements: Record<string, { enabled: boolean; limit: number | null }> }>>;
   recordPipelineFailure(input: PipelineFailureInput): Promise<MediaResult<true>>;
   listPipelineFailures(filter: { orgId?: string; libraryId?: string; status?: "open" | "replayed" | "resolved"; limit: number }): Promise<MediaResult<PipelineFailure[]>>;
   /** Record a report; a file with an open case gets its report count raised instead of a new case. */

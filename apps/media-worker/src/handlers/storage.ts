@@ -5,6 +5,7 @@
 // Changing storage is allowed only while the library holds nothing: the library's index takes a short lock, so no
 // upload can start or finish meanwhile. Moving existing files is a migration (PV-47).
 
+import { resolveMediaLimits } from "../limits.js";
 import type { StorageBackend } from "@saas/db/media";
 import { audit, type Ctx } from "../ctx.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
@@ -103,6 +104,8 @@ export async function handleGetStorage(ctx: Ctx, orgId: string, libraryId: strin
 export async function handleCheckBucket(ctx: Ctx, request: Request, orgId: string, libraryId: string): Promise<Response> {
   const a = await loadAuthorized(ctx, orgId, libraryId, "storage.manage");
   if (!a.ok) return a.response;
+  const plan = await byoAllowed(ctx, orgId);
+  if (plan) return plan;
   const body = await readBody(request);
   if (!body) return validationError(ctx.requestId, { body: ["Invalid JSON"] });
   const allowed = await indexFor(ctx.env, { orgId, libraryId }).call<boolean>({ op: "noteStorageCheck", nowIso: ctx.now().toISOString() });
@@ -113,10 +116,20 @@ export async function handleCheckBucket(ctx: Ctx, request: Request, orgId: strin
   return successResponse(r.json.data, ctx.requestId);
 }
 
+/** Bring-your-own storage needs a plan that includes it (G98, PV-65); null when allowed. */
+async function byoAllowed(ctx: Ctx, orgId: string): Promise<Response | null> {
+  const lim = await resolveMediaLimits(ctx.repo, orgId);
+  if (!lim) return errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
+  if (!lim.byoStorage) return errorResponse("plan_required", "Your team's plan doesn't include your own storage", 402, ctx.requestId, { plan: lim.plan.code, feature: "byo_storage" });
+  return null;
+}
+
 /** POST …/libraries/{lib}/storage: attach a customer bucket (tested first; library must be empty). */
 export async function handleAttachBucket(ctx: Ctx, request: Request, orgId: string, libraryId: string): Promise<Response> {
   const a = await loadAuthorized(ctx, orgId, libraryId, "storage.manage");
   if (!a.ok) return a.response;
+  const plan = await byoAllowed(ctx, orgId);
+  if (plan) return plan;
   const body = await readBody(request);
   if (!body) return validationError(ctx.requestId, { body: ["Invalid JSON"] });
   const idx = indexFor(ctx.env, { orgId, libraryId, actor: ctx.actor.subjectId });
@@ -168,6 +181,11 @@ export async function handleStartMigration(ctx: Ctx, request: Request, orgId: st
   if (!a.ok) return a.response;
   const body = await readBody(request);
   if (!body || (body.target !== "managed" && body.target !== "bucket")) return validationError(ctx.requestId, { target: ["Must be managed or bucket"] });
+  // Moving back to managed storage is always allowed; moving to a bucket needs a plan with BYO storage (PV-65).
+  if (body.target === "bucket") {
+    const plan = await byoAllowed(ctx, orgId);
+    if (plan) return plan;
+  }
   if (!ctx.env.MIGRATE_STORAGE) return errorResponse("internal_error", "Migration is unavailable right now", 503, ctx.requestId);
   const idx = indexFor(ctx.env, { orgId, libraryId, actor: ctx.actor.subjectId });
   const current = await storeChoice(ctx.env, orgId, libraryId, { fresh: true });

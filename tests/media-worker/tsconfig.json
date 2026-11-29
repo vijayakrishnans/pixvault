@@ -37,6 +37,9 @@
       "@saas/shared/*": [
         "../../packages/shared/src/*.ts"
       ],
+      "@billing-worker/*": [
+        "../../apps/billing-worker/src/*.ts"
+      ],
       "@storage-worker/*": [
         "../../apps/storage-worker/src/*.ts"
       ]
@@ -45,7 +48,8 @@
   "include": [
     "src/**/*.ts",
     "../../apps/media-worker/src/**/*.ts",
-    "../../apps/storage-worker/src/**/*.ts"
+    "../../apps/storage-worker/src/**/*.ts",
+    "../../apps/billing-worker/src/plan-catalog.ts"
   ],
   "exclude": [
     "node_modules",
