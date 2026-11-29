@@ -114,7 +114,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export async function handle(request: Request, env: Env, baseDeps: Deps = {}): Promise<Response> {
   const url = new URL(request.url);
-  const deps = withDeadline(baseDeps, url.pathname === "/v1/storage/objects" || url.pathname === "/v1/storage/sources/get" ? OBJECT_TIMEOUT_MS : CHECK_TIMEOUT_MS);
+  const deps = withDeadline(baseDeps, url.pathname === "/v1/storage/objects" || url.pathname === "/v1/storage/sources/get" || url.pathname === "/v1/storage/sources/channel-get" ? OBJECT_TIMEOUT_MS : CHECK_TIMEOUT_MS);
   const now = deps.now ?? (() => new Date());
   const kek = parseKek(env.STORAGE_KEK);
   if (url.pathname === "/health") return Response.json({ status: kek ? "ok" : "degraded", service: "storage-worker", kek: !!kek });

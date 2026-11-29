@@ -53,3 +53,9 @@ test("S3 and WebDAV forms send only their own fields", () => {
   assert.deepEqual(sourceBody("s3", src, "L"), { source: "s3", endpoint: "https://s3.example.com", region: "auto", bucket: "b", prefix: "p/", pathStyle: true, accessKeyId: "AK", secretAccessKey: "s3cret", label: "L" });
   assert.deepEqual(sourceBody("webdav", src, ""), { source: "webdav", url: "https://nas.example.com/dav/", username: "me", password: "pw", label: "" });
 });
+
+test("channel tokens: only the ones given, trimmed; none means none", () => {
+  const channelTokens = new Function(`${sfc.match(/export function channelTokens\(t\) \{[\s\S]*?\n\}/)[0].replace("export ", "")}; return channelTokens;`)();
+  assert.equal(channelTokens({ telegramBotToken: "", discordBotToken: " ", huggingfaceToken: "" }), null);
+  assert.deepEqual(channelTokens({ telegramBotToken: " 1:abc ", discordBotToken: "", huggingfaceToken: "hf_x" }), { telegramBotToken: "1:abc", huggingfaceToken: "hf_x" });
+});

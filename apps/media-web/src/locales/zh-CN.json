@@ -532,7 +532,14 @@
       "unreachable": "站点无响应",
       "name_taken": "同名文件过多",
       "quota_exceeded": "团队存储已满",
-      "unsupported_type": "此库不接受该类型"
+      "unsupported_type": "此库不接受该类型",
+      "chunked": "分片存储，暂无法导入",
+      "channel_TelegramFileGone": "Telegram 上已没有该文件",
+      "channel_DiscordMessageGone": "Discord 消息已不存在",
+      "channel_DiscordNoAttachment": "Discord 消息没有文件",
+      "channel_ChannelRedirectRefused": "频道指向了意外的位置",
+      "channel_NoTelegramToken": "需要 Telegram 令牌",
+      "channel_NoDiscordToken": "需要 Discord 令牌"
     },
     "kinds": {
       "backup": "其他图床",
@@ -544,6 +551,9 @@
     "davUser": "用户名",
     "davPassword": "密码",
     "readOnly": "只会读取来源：那里的任何内容都不会被修改或删除。导入期间密钥加密保存，结束后即被清除。",
-    "sourceFailed": "无法用这些设置列出来源（{code}）"
+    "sourceFailed": "无法用这些设置列出来源（{code}）",
+    "tokens": "旧站点不再提供的文件（可选）",
+    "tokensHint": "如果旧图床把文件存放在 Telegram、Discord 或 Hugging Face，填入其令牌，站点不提供的文件将从那里获取。令牌只用于读取，导入期间加密保存，结束后清除。",
+    "tgPlaceholder": "123456789:AA…"
   }
 }

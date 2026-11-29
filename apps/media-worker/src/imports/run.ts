@@ -114,9 +114,33 @@ function imgbedSource(env: Env, p: ImportParams, sourceFetch: SourceFetch): Sour
       const next = at + IMPORT_PAGE < items.length ? String(at + IMPORT_PAGE) : null;
       return { items: items.slice(at, at + IMPORT_PAGE), next };
     },
-    get: (item) => sourceFetch(imgbedFileUrl(p.origin!, item.ref), { method: "GET", redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }),
+    async get(item) {
+      // The old site first (no credentials needed); then, if the team gave tokens, the channel the file lived on.
+      let res: Response | null = null;
+      try {
+        res = await sourceFetch(imgbedFileUrl(p.origin!, item.ref), { method: "GET", redirect: "manual", signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      } catch {
+        res = null;
+      }
+      if (res && res.ok) return res;
+      if (item.channel && p.sourceId && env.STORAGE_WORKER) {
+        const viaChannel = await env.STORAGE_WORKER.fetch("https://storage.internal/v1/storage/sources/channel-get", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ orgId: p.orgId, libraryId: p.libraryId, sourceId: p.sourceId, ref: item.channel }),
+        });
+        if (viaChannel.ok) return viaChannel;
+        const code = ((await viaChannel.json().catch(() => null)) as { error?: { code?: string; details?: { code?: string } } } | null)?.error;
+        return new Response(null, { status: viaChannel.status === 404 ? 404 : 502, statusText: String(code?.details?.code ?? code?.code ?? "") });
+      }
+      if (!res) throw new Error("unreachable");
+      return res;
+    },
     async close() {
       if (p.manifestKey) await env.MEDIA_BUCKET!.delete(p.manifestKey);
+      if (p.sourceId && env.STORAGE_WORKER) {
+        await env.STORAGE_WORKER.fetch("https://storage.internal/v1/storage/sources/forget", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orgId: p.orgId, libraryId: p.libraryId, sourceId: p.sourceId }) });
+      }
     },
   };
 }
@@ -162,7 +186,7 @@ export async function importItem(ctx: Ctx, p: ImportParams, item: ImportItem, so
     return { failed: "unreachable" };
   }
   if (res.status >= 300 && res.status < 400) return { failed: "redirected" };
-  if (!res.ok) return { failed: `source_${res.status}` };
+  if (!res.ok) return { failed: res.statusText && /^[A-Za-z]{3,40}$/.test(res.statusText) ? `channel_${res.statusText}` : `source_${res.status}` };
   const bytes = await readCapped(res, IMPORT_MAX_FILE_BYTES);
   if (!bytes) return { failed: "too_large" };
   const sha256 = await sha256Hex(bytes);

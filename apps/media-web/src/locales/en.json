@@ -532,7 +532,14 @@
       "unreachable": "the site didn't answer",
       "name_taken": "too many files with this name",
       "quota_exceeded": "your team's storage is full",
-      "unsupported_type": "this library doesn't accept the type"
+      "unsupported_type": "this library doesn't accept the type",
+      "chunked": "stored in pieces, which can't be imported yet",
+      "channel_TelegramFileGone": "Telegram no longer has it",
+      "channel_DiscordMessageGone": "the Discord message is gone",
+      "channel_DiscordNoAttachment": "the Discord message has no file",
+      "channel_ChannelRedirectRefused": "the channel pointed somewhere unexpected",
+      "channel_NoTelegramToken": "needs the Telegram token",
+      "channel_NoDiscordToken": "needs the Discord token"
     },
     "kinds": {
       "backup": "Another image host",
@@ -544,6 +551,9 @@
     "davUser": "User name",
     "davPassword": "Password",
     "readOnly": "The source is only read: nothing there is changed or deleted. The keys are kept sealed while the import runs and erased when it ends.",
-    "sourceFailed": "The source couldn't be listed with these settings ({code})"
+    "sourceFailed": "The source couldn't be listed with these settings ({code})",
+    "tokens": "Files the old site no longer serves (optional)",
+    "tokensHint": "If the old host kept files on Telegram, Discord or Hugging Face, give its tokens and those files are fetched from there when the site doesn't serve them. Tokens are only used to read, kept sealed during the import and erased when it ends.",
+    "tgPlaceholder": "123456789:AA…"
   }
 }

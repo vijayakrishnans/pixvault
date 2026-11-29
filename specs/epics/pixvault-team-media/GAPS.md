@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-63._
+_Last updated: 2026-11-29, PV-64 (PV10 closed)._
 
 ## Blocked
 
@@ -150,6 +150,8 @@ _Last updated: 2026-11-29, PV-63._
 | G118 | **ImgBed import reads public file URLs, from a backup file** | The importer lists files from an ImgBed backup and reads each one from the instance's public `/file/<id>`. Files the instance doesn't serve publicly (blocked, or behind its own auth) fail as `source_403`/`source_404` in the report. There's no import through ImgBed's admin API, so no stored ImgBed token. | Needs no credentials for the old site, so nothing secret is kept; the report lists every file that didn't come over. | An API-token mode, with the token sealed like bucket keys (PV-62+) |
 | G119 | **Imports: 100 MB per file, 20,000 files per job, one job at a time per library** | Bigger files are reported as `too_large`; bigger backups must be split. Since PV-62 the Import tab starts and follows imports. | A Worker holds each file to hash it; pages of 20 keep each step short. | Multipart import for big files if needed |
 | G120 | **S3 and WebDAV imports: no tags, no DNS-time address check, folders capped** | Neither source has tags to bring. WebDAV walks at most 2,000 queued folders and follows only hrefs under the root. As with BYO storage (G94), a public name that resolves to a private address isn't caught before the request. | Workers can't reach private networks anyway; addresses are checked by name and redirects are refused. | — |
+| G121 | **Can't import from Pixvault's own WebDAV while on workers.dev** | A Worker can't `fetch()` another Worker of the same account through its workers.dev address (Cloudflare allows only service bindings, or a Custom Domain). So pointing an import at this Pixvault's `/dav/` fails as `NoSuchFolder`. Other WebDAV and S3 servers are unaffected. | Found on stage (PV-63); copying between libraries isn't an import's job. | Works once the API is on a Custom Domain (W-6) |
+| G122 | **Chunked ImgBed files aren't imported** | Files an old host stored in pieces (`IsChunked`, large Telegram/Discord uploads) are reported as `chunked`. | Reassembling needs the chunk list and every piece's channel; rare for images. | If teams need it |
 
 ## Closed
 

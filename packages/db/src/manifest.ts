@@ -300,5 +300,14 @@ export const manifest: MigrationManifest = {
       description:
         "Import sources (PV10): S3 and WebDAV sources with sealed, wipeable credentials",
     },
+    {
+      id: "330_media_import_channels",
+      context: "media",
+      path: "330_media_import_channels/up.sql",
+      checksum:
+        "ea299d506d06a159f4e6ae429adaacee40147facfdb1cf382baa68121149e1ea",
+      description:
+        "Import sources (PV10): allow the channels kind (Telegram, Discord, Hugging Face tokens)",
+    },
   ],
 };

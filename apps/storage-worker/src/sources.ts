@@ -12,6 +12,7 @@ import { createMediaRepository, type ImportSourceRow } from "@saas/db/media";
 import { S3Error, s3Client } from "@saas/shared/s3";
 import { open, seal, type BucketSecret } from "./envelope.js";
 import { validateBucket, validateSecret } from "./endpoint.js";
+import { channelCode, checkTokens, fetchChannelFile, parseChannelRef, validateTokens, type ChannelTokens } from "./channels.js";
 
 export interface SourceEnv {
   PLATFORM_DB?: D1Database;
@@ -87,6 +88,7 @@ async function propfind(f: typeof fetch, url: string, root: URL, secret: BucketS
 }
 
 function sourceRef(kind: string, config: Record<string, unknown>): string {
+  if (kind === "channels") return `channels: ${((config.channels as string[]) ?? []).join(", ")}`;
   if (kind === "s3") return `s3://${config.bucket}/${config.prefix ?? ""} (${new URL(String(config.endpoint)).host})`;
   return String(config.url);
 }
@@ -148,8 +150,15 @@ export async function handleSources(request: Request, url: URL, env: SourceEnv, 
       } catch (e) {
         return fail(409, "source_check_failed", "The folder couldn't be listed", { code: codeOf(e) });
       }
+    } else if (kind === "channels") {
+      const t = validateTokens(body);
+      if (!t.ok) return fail(422, "validation_error", "Check the tokens", { fields: t.fields });
+      const bad = await checkTokens(f, t.value);
+      if (bad) return fail(409, "source_check_failed", "A token was refused", { code: bad });
+      config = { channels: Object.keys(t.value) };
+      secret = { accessKeyId: "channels", secretAccessKey: JSON.stringify(t.value) };
     } else {
-      return fail(422, "validation_error", "Unknown source", { fields: { kind: ["Must be s3 or webdav"] } });
+      return fail(422, "validation_error", "Unknown source", { fields: { kind: ["Must be s3, webdav or channels"] } });
     }
     const id = crypto.randomUUID();
     const sealed = await seal(kek, secret, sourceAad(orgId, libraryId, id));
@@ -172,6 +181,28 @@ export async function handleSources(request: Request, url: URL, env: SourceEnv, 
   const secret = await openSource(kek, row.value);
   if (!secret) return fail(410, "source_forgotten", "This source's credentials are gone");
   const c = row.value.config;
+
+  // POST /v1/storage/sources/channel-get { ref: { kind, … } }: one channel file (PV-64), read-only and host-locked.
+  if (url.pathname === "/v1/storage/sources/channel-get") {
+    if (row.value.kind !== "channels") return fail(404, "not_found", "Not a channel source");
+    const ref = parseChannelRef(body.ref);
+    if (!ref) return fail(422, "validation_error", "Bad channel reference");
+    let tokens: ChannelTokens;
+    try {
+      tokens = JSON.parse(secret.secretAccessKey) as ChannelTokens;
+    } catch {
+      return fail(410, "source_forgotten", "This source's credentials are gone");
+    }
+    try {
+      const res = await fetchChannelFile(f, tokens, ref);
+      if (res.status === 404) return fail(404, "NoSuchKey", "Not found");
+      if (!res.ok) return fail(502, "source_failed", "The channel didn't answer", { code: `ChannelStatus${res.status}` });
+      return new Response(res.body, { headers: { "content-type": "application/octet-stream", ...(res.headers.get("content-length") ? { "content-length": res.headers.get("content-length")! } : {}) } });
+    } catch (e) {
+      return fail(502, "source_failed", "The channel didn't answer", { code: channelCode(e) });
+    }
+  }
+  if (row.value.kind === "channels") return fail(422, "validation_error", "Channel sources aren't listed; give references");
 
   // POST /v1/storage/sources/list { cursor }: one page of files, with the cursor for the next (null at the end).
   if (url.pathname === "/v1/storage/sources/list") {
