@@ -135,6 +135,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV7 migration (PV-47): `storage/migrate.ts` + MigrateStorageWorkflow (binding MIGRATE_STORAGE); pending backends; lock renewed per page; old copies kept.
 - PV7 ✅ 2026-11-28 (PV-48 Storage tab): stage 9/9 in the app (`browser/pv48-ui.mjs`), 7/7 API (`browser/pv46-api.mjs`). Real-bucket run waits for W-7.
 - PV9 library API keys (PV-49): `media_api_keys` (290), `handlers/apikeys.ts`; edge forwards `x-actor-subject-type: library_key` + salted hash (`@saas/contracts/library-keys`); router `keyMayUse` allow-list; cap in `authorizeOnLibrary`.
+- PV-50: opt-in `byo-real-s3.test.ts` (PV_S3_* env) passes against SeaweedFS 3.80 in Docker (MinIO images gone); W-9 resolved; W-1/W-2 deferred (open source).
 
 ## Open risks and deferred items
 

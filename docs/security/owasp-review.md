@@ -194,6 +194,10 @@ Each PR says which of these it touches and what it did:
 - **A04 limits:** at most 25 active keys per library; optional expiry up to 365 days; the edge's per-bearer rate limit applies to each key.
 - **A09 logging:** creating and revoking a key are audited with its id and prefix (never the secret); `last_used_at` is kept (written at most every 5 minutes).
 
+### Real-S3 test (PV-50): how the checklist was met
+- **A02/A07:** the test takes keys only from the environment; the runbook's local keys are throwaway values for a loopback server; the test asserts the secret never appears in a response.
+- **A10:** loopback endpoints are accepted only through the test's own `ALLOW_TEST_ENDPOINTS` switch; deployed storage-workers still refuse them (unchanged, covered by `storage-api.test.ts`).
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

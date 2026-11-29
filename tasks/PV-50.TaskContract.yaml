@@ -1,0 +1,22 @@
+# PV-50: PV7 follow-up, BYO storage against a real S3 server. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-50
+spec:
+  goal: "Run bring-your-own storage end to end against a real S3 server: an opt-in test (skipped in CI) drives check, migration in and out, reads and uploads through storage-worker against any S3 endpoint given by environment, with a runbook for a local SeaweedFS in Docker. The waiting list records Docker as working, and the grievance officer and legal review as deferred while the project is open source."
+  affects:
+    - default/pixvault/media-worker-tests
+    - tests/media-worker/**
+    - docs/ops/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+    - WAITING.md
+  doneWhen:
+    - "the real-S3 test passes against a local SeaweedFS: check, migration both ways, reads and uploads from the bucket, and wrong keys fail with the server's code (local run)"
+    - "the test is skipped when no endpoint is configured (CI)"
+    - "docs/ops/byo-real-s3.md says how to run it"
+    - "WAITING.md: W-9 resolved, W-1 and W-2 deferred"
+  gates: []
