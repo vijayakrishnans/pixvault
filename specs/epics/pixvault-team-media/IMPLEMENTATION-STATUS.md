@@ -14,7 +14,7 @@ What *isn't* built, or is blocked, is tracked item by item in [`GAPS.md`](GAPS.m
 | PV6: sharing | ✅ done 2026-11-28: PV-31 OWASP review and hardening; PV-33 identity redeploy; PV-32 console patches and dependency gate; PV-34 prod sharing gate; PV-35 share links; PV-36 upload links; PV-37 collections and galleries; PV-38 comments and mentions; PV-39 mention caller fix; PV-40 the app's sharing screens; PV-41 activity; PV-43 done | #33–#43, PV-43 (this PR) |
 | PV7: BYO storage | ✅ done 2026-11-28: PV-42 S3 client; PV-44 storage-worker; PV-45 per-library stores; PV-46 storage API; PV-47 migration; PV-48 Storage tab (a real-bucket run waits for W-7) | #44, #46–#49, PV-48 (this PR) |
 | PV8: custom domains | | |
-| PV9: developer surface | in progress: PV-49 library API keys; PV-50 BYO against a real S3 server (PV7 follow-up); PV-51 in-app notifications; PV-52 image-host upload API and client configs; PV-53 Developer tab; PV-54 WebDAV | #51–#55, PV-54 (this PR) |
+| PV9: developer surface | in progress: PV-49 library API keys; PV-50 BYO against a real S3 server (PV7 follow-up); PV-51 in-app notifications; PV-52 image-host upload API and client configs; PV-53 Developer tab; PV-54 WebDAV; PV-55 WebDAV OPTIONS fix | #51–#56, PV-55 (this PR) |
 | PV10: import | | |
 | PV11: prod and launch | | |
 

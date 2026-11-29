@@ -31,10 +31,12 @@ export { RateLimiterDO } from "./rate-limit-do";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const preflight = handlePreflight(request, env);
+    const url = new URL(request.url);
+    // A WebDAV client's OPTIONS (no Origin) is a capability probe, not a CORS preflight: let /dav answer it.
+    const davProbe = request.method === "OPTIONS" && !request.headers.get("origin") && isDavRoute(url.pathname);
+    const preflight = davProbe ? null : handlePreflight(request, env);
     if (preflight) return preflight;
 
-    const url = new URL(request.url);
     const requestId = resolveRequestId(request);
 
     let response: Response;
