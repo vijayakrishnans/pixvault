@@ -50,6 +50,7 @@ import {
   handleAbuseIntake,
   handleAdminFile,
   handleAdminReprocess,
+  handleAdminReseal,
   handleAdminPipelineFailures,
   handleDecideCase,
   handleListAbuseCases,
@@ -161,6 +162,7 @@ const ADMIN_CASE_RE = /^\/v1\/media\/admin\/abuse-cases\/([^/]+)\/(takedown|dism
 const ADMIN_FILE_RE = /^\/v1\/media\/admin\/organizations\/([^/]+)\/libraries\/([^/]+)\/files\/([^/]+)\/(takedown|reinstate|reprocess)$/;
 const ADMIN_ORG_RE = /^\/v1\/media\/admin\/organizations\/([^/]+)\/(suspend|unsuspend)$/;
 const ADMIN_FAILURES = "/v1/media/admin/pipeline-failures";
+const ADMIN_RESEAL = "/v1/media/admin/storage/reseal";
 
 /**
  * What a library API key may reach (PV9): its own library's files, folders, uploads, collections, comments and share
@@ -331,6 +333,7 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
 
     // Platform operators only (anyone else: 404).
     if (path === ADMIN_CASES) return method === "GET" ? await handleListAbuseCases(ctx, url) : methodNotAllowed(requestId);
+    if (path === ADMIN_RESEAL) return method === "POST" ? await handleAdminReseal(ctx) : methodNotAllowed(requestId);
     if (path === ADMIN_FAILURES) return method === "GET" ? await handleAdminPipelineFailures(ctx, url) : methodNotAllowed(requestId);
     if ((m = path.match(ADMIN_CASE_RE))) {
       const caseId = parseCaseId(m[1]!);

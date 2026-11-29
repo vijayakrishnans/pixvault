@@ -1,0 +1,32 @@
+# PV-68: PV11, rotating the credential key (G96). Minted under milestone PV11; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-68
+spec:
+  goal: "Rotate the key that seals stored credentials without downtime: a keyring with STORAGE_KEK (current, with an id) and an optional STORAGE_KEK_NEXT that seals while set; opening picks the key by each value's recorded id; a reseal sweep (storage-worker, triggered by operators from /admin) re-seals BYO backends and import sources under the new key; a runbook promotes it."
+  affects:
+    - default/pixvault/storage-worker
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/media-web
+    - default/pixvault/storage-worker-tests
+    - default/pixvault/media-worker-tests
+    - default/pixvault/media-web-tests
+    - apps/storage-worker/**
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - apps/media-web/**
+    - tests/storage-worker/**
+    - tests/media-worker/**
+    - docs/ops/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "with a next key set, new values seal under it and values under either key open (test)"
+    - "the reseal sweep moves every stored credential to the new key in batches, leaving unreadable values untouched (test)"
+    - "after promotion everything opens with the new key and the old key opens nothing (test)"
+    - "the reseal is operators-only (test); docs/ops/key-rotation.md gives the steps"
+  gates: []

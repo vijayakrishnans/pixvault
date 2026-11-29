@@ -105,6 +105,7 @@ export function createClient({ base = apiBase(), fetchImpl = (...a) => globalThi
       decide: (caseId, decision, note) => request("POST", `/v1/media/admin/abuse-cases/${encodeURIComponent(caseId)}/${decision}`, { note }),
       file: (org, libId, fileId, action, note) => request("POST", `/v1/media/admin/organizations/${encodeURIComponent(org)}/libraries/${encodeURIComponent(libId)}/files/${encodeURIComponent(fileId)}/${action}`, note === undefined ? {} : { note }),
       failures: (status = "open") => request("GET", `/v1/media/admin/pipeline-failures?status=${encodeURIComponent(status)}`),
+      reseal: () => request("POST", "/v1/media/admin/storage/reseal", {}),
       suspend: (org, on, reason) => request("POST", `/v1/media/admin/organizations/${encodeURIComponent(org)}/${on ? "suspend" : "unsuspend"}`, { reason }),
     },
     // In-app notifications (PV-51): the caller's own, across teams.

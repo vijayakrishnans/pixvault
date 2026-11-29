@@ -10,7 +10,7 @@
 import { createSqlExecutor } from "@saas/db/d1";
 import { createMediaRepository, type ImportSourceRow } from "@saas/db/media";
 import { S3Error, s3Client } from "@saas/shared/s3";
-import { open, seal, type BucketSecret } from "./envelope.js";
+import { open, sealWith, type BucketSecret, type Keyring } from "./envelope.js";
 import { validateBucket, validateSecret } from "./endpoint.js";
 import { channelCode, checkTokens, fetchChannelFile, parseChannelRef, validateTokens, type ChannelTokens } from "./channels.js";
 
@@ -93,13 +93,13 @@ function sourceRef(kind: string, config: Record<string, unknown>): string {
   return String(config.url);
 }
 
-async function openSource(kek: Uint8Array, row: ImportSourceRow): Promise<BucketSecret | null> {
+async function openSource(kek: Keyring, row: ImportSourceRow): Promise<BucketSecret | null> {
   if (!row.credentialRef) return null;
   return open(kek, row.credentialRef, sourceAad(row.orgId, row.libraryId, row.id));
 }
 
 /** Routes under /v1/storage/sources; null for any other path. */
-export async function handleSources(request: Request, url: URL, env: SourceEnv, kek: Uint8Array | null, deps: Deps): Promise<Response | null> {
+export async function handleSources(request: Request, url: URL, env: SourceEnv, kek: Keyring | null, deps: Deps): Promise<Response | null> {
   if (!url.pathname.startsWith("/v1/storage/sources")) return null;
   if (request.method !== "POST") return fail(405, "unsupported", "Method not allowed");
   if (!env.PLATFORM_DB) return fail(503, "unavailable", "Storage unavailable");
@@ -161,7 +161,7 @@ export async function handleSources(request: Request, url: URL, env: SourceEnv, 
       return fail(422, "validation_error", "Unknown source", { fields: { kind: ["Must be s3, webdav or channels"] } });
     }
     const id = crypto.randomUUID();
-    const sealed = await seal(kek, secret, sourceAad(orgId, libraryId, id));
+    const sealed = await sealWith(kek, secret, sourceAad(orgId, libraryId, id));
     const created = await repo.createImportSource({ id, orgId, libraryId, kind, config, credentialRef: sealed, createdBy: String(body.createdBy ?? "").slice(0, 64) || "unknown", at: now() });
     if (!created.ok) return fail(503, "unavailable", "Storage unavailable");
     return json({ source: { id, kind, ref: sourceRef(kind, config) } }, 201);

@@ -55,6 +55,14 @@
           </div>
           <p class="pv-muted small">{{ $t("admin.suspendNote") }}</p>
         </el-form>
+        <div class="pv-card keys" data-test="reseal">
+          <strong>{{ $t("admin.keys") }}</strong>
+          <p class="pv-muted small">{{ $t("admin.keysNote") }}</p>
+          <div class="row">
+            <el-button size="small" :loading="resealing" @click="reseal">{{ $t("admin.reseal") }}</el-button>
+            <span v-if="resealed" class="small" data-test="reseal-result">{{ $t("admin.resealResult", resealed) }}</span>
+          </div>
+        </div>
       </el-tab-pane>
     </el-tabs>
   </AppShell>
@@ -73,7 +81,7 @@ export function caseFileTarget(c) {
 export default {
   name: "PlatformAdmin",
   components: { AppShell },
-  data: () => ({ tab: "reports", status: "open", cases: [], failures: [], denied: false, org: "", reason: "" }),
+  data: () => ({ resealing: false, resealed: null, tab: "reports", status: "open", cases: [], failures: [], denied: false, org: "", reason: "" }),
   computed: {
     validOrg() {
       return /^org_[0-9a-f]{32}$/.test(this.org.trim());
@@ -139,6 +147,16 @@ export default {
       }
       this.loadFailures();
     },
+    async reseal() {
+      this.resealing = true;
+      try {
+        this.resealed = await api.admin.reseal();
+      } catch (e) {
+        ElMessage.error(e.message);
+      } finally {
+        this.resealing = false;
+      }
+    },
     async suspend(on) {
       try {
         await ElMessageBox.confirm(this.$t(on ? "admin.suspendConfirm" : "admin.unsuspendConfirm"), this.$t(on ? "admin.suspend" : "admin.unsuspend"), { type: "warning" });
@@ -164,4 +182,5 @@ export default {
 .mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .small { font-size: 12px; }
 .form { max-width: 480px; }
+.keys { margin-top: 20px; max-width: 560px; display: grid; gap: 6px; }
 </style>

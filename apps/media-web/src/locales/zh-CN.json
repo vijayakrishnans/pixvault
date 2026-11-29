@@ -746,6 +746,10 @@
     "unsuspend": "解除暂停",
     "suspendConfirm": "暂停此团队？其文件将停止提供，且在解除前无法上传。",
     "unsuspendConfirm": "解除此团队的暂停？",
-    "suspendNote": "暂停会停止团队所有库的文件提供和上传；不会删除任何内容。"
+    "suspendNote": "暂停会停止团队所有库的文件提供和上传；不会删除任何内容。",
+    "keys": "凭据密钥",
+    "keysNote": "轮换密钥期间，用新密钥重新加密保存的存储桶密钥和导入凭据。重复执行直到没有剩余（docs/ops/key-rotation.md）。",
+    "reseal": "重新加密一批",
+    "resealResult": "密钥 {sealingKid}：已重新加密 {resealed}，剩余 {remaining}，无法读取 {unreadable}"
   }
 }

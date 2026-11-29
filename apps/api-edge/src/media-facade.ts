@@ -83,6 +83,7 @@ const MEDIA_ADMIN_CASE_RE = /^\/v1\/media\/admin\/abuse-cases\/[^/]+\/(takedown|
 const MEDIA_ADMIN_FILE_RE = /^\/v1\/media\/admin\/organizations\/[^/]+\/libraries\/[^/]+\/files\/[^/]+\/(takedown|reinstate|reprocess)$/;
 const MEDIA_ADMIN_ORG_RE = /^\/v1\/media\/admin\/organizations\/[^/]+\/(suspend|unsuspend)$/;
 const MEDIA_ADMIN_FAILURES = "/v1/media/admin/pipeline-failures";
+const MEDIA_ADMIN_RESEAL = "/v1/media/admin/storage/reseal";
 
 const ALLOWED: ReadonlyArray<[RegExp | string, ReadonlySet<string>]> = [
   [ORG_LIBRARIES_RE, new Set(["GET", "POST"])],
@@ -146,6 +147,7 @@ const ALLOWED: ReadonlyArray<[RegExp | string, ReadonlySet<string>]> = [
   [MEDIA_ADMIN_FILE_RE, new Set(["POST"])],
   [MEDIA_ADMIN_ORG_RE, new Set(["POST"])],
   [MEDIA_ADMIN_FAILURES, new Set(["GET"])],
+  [MEDIA_ADMIN_RESEAL, new Set(["POST"])],
 ];
 
 const FORWARDED_HEADERS = ["content-type", "traceparent", "idempotency-key"];

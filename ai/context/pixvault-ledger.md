@@ -153,6 +153,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-65: `MEDIA_PLAN_LIMITS`/`MEDIA_ENTITLEMENTS` (contracts) + billing catalog media entitlements; media-worker `limits.ts` resolveMediaLimits (override > entitlement > plan > free); BYO gate 402 plan_required; Usage page /o/:org/usage.
 - PV-66: `views/InfoPage.vue` for /help /terms /privacy (locale `pages.*`), public routes, linked from Login and AppShell.
 - PV-67: media-web `/admin` (views/Admin.vue, api.admin.*); media-worker admin reprocess route (`…/files/{fil}/reprocess` under /v1/media/admin).
+- PV-68: storage-worker keyring (`parseKeyring`, `sealWith`, STORAGE_KEK[_ID], STORAGE_KEK_NEXT[_ID]); `/v1/storage/reseal`; media-worker `/v1/media/admin/storage/reseal`; runbook docs/ops/key-rotation.md.
 
 ## Open risks and deferred items
 

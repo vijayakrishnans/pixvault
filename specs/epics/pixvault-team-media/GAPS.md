@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-67._
+_Last updated: 2026-11-29, PV-68._
 
 ## Blocked
 
@@ -127,7 +127,6 @@ _Last updated: 2026-11-29, PV-67._
 | G67 | **No appeal flow** | A team can't contest a takedown in the product. | Operators can reinstate through the API. | PV11 |
 | G69 | **CSAM is caught by reports and moderation only** | No hash matching. Cloudflare's CSAM Scanning Tool needs serving on a zone. | The CSAM category is triaged first and taken down on the report alone (runbook). | W-5 once serving has a zone (W-6) |
 | G94 | **No DNS-time check on customer endpoints** | The review asked for private and metadata ranges to be refused after DNS resolution. A Worker can't resolve a name before `fetch`, so a public name pointing at 10.0.0.1 passes validation. | Endpoints must be https host names: IP literals, local and internal names, user info and odd ports are refused; no redirects are followed; every request has a deadline (15 s checks, 120 s objects). Workers' outbound traffic reaches the public internet only, so a private address leads nowhere. | A DNS-over-HTTPS lookup before saving a backend, refusing private answers (still racy against DNS rebinding) | PV7 hardening |
-| G96 | **One key-encryption key, no rotation tooling** | `STORAGE_KEK` is set once by CI. Each sealed value records its key id (`kid`) so a second key can be added, but nothing re-seals old values yet. Losing the secret means every customer re-enters their bucket keys. | The runbook forbids deleting it; CI only creates it when missing. | A rotation run: add `STORAGE_KEK_2`, re-seal every row, retire the first | PV11 |
 | G97 | **A store decision can be up to 30 s old for reads** | Each isolate caches which store a library uses. Upload steps always ask fresh; reads and deletes may use a 30 s old answer. | Changes happen under a lock in the library's index; commits name the store they wrote to; a migration leaves the old copies in place, so a stale read still finds the bytes. | Invalidation through the library's index object | Later, if a stale read ever matters |
 | G100 | **Old copies stay after a migration** | Moving a library leaves its files in the old store: managed R2 keeps using space (not counted against the team), and the old bucket is the team's to empty. | Deliberate: files are deleted only through trash and retention. | A cleanup run for managed copies after a grace period, with the team's say | PV11 |
 | G101 | **Uploads wait during a migration** | Uploads, purges and the pipeline's location-stripping swaps are refused until the copy ends (the lock renews every page, 30 min at a time). A pipeline run that hits the lock retries and may end held; replay fixes it. | Reads continue from the old store; the app shows progress (PV-48). | Dual writes during a copy | Later |
@@ -157,6 +156,7 @@ _Last updated: 2026-11-29, PV-67._
 
 | # | Item | Closed by |
 |---|---|---|
+| G96 | One key-encryption key, no rotation tooling | PV-68: keyring with a next key, reseal sweep from /admin, `docs/ops/key-rotation.md` |
 | G68 | No operator UI | PV-67: `/admin` (reports, failed runs with replay, suspension) |
 | G98 | Bring-your-own storage isn't tied to a plan | PV-65: `feature.byo_storage` entitlement (on for every plan today; turning it off for a plan refuses attach and migration to a bucket with 402, never the way back) |
 | G64 | No notification when a file is flagged or held | PV-58: `file.flagged` webhook (and in-app notifications since PV-51 for mentions, roles and arrivals) |
