@@ -80,7 +80,7 @@ const MEDIA_NOTIFICATIONS_READ = "/v1/media/notifications/read";
 // (/v1/media/abuse-reports) is deliberately absent: only serve-worker reaches it.
 const MEDIA_ADMIN_CASES = "/v1/media/admin/abuse-cases";
 const MEDIA_ADMIN_CASE_RE = /^\/v1\/media\/admin\/abuse-cases\/[^/]+\/(takedown|dismiss)$/;
-const MEDIA_ADMIN_FILE_RE = /^\/v1\/media\/admin\/organizations\/[^/]+\/libraries\/[^/]+\/files\/[^/]+\/(takedown|reinstate)$/;
+const MEDIA_ADMIN_FILE_RE = /^\/v1\/media\/admin\/organizations\/[^/]+\/libraries\/[^/]+\/files\/[^/]+\/(takedown|reinstate|reprocess)$/;
 const MEDIA_ADMIN_ORG_RE = /^\/v1\/media\/admin\/organizations\/[^/]+\/(suspend|unsuspend)$/;
 const MEDIA_ADMIN_FAILURES = "/v1/media/admin/pipeline-failures";
 

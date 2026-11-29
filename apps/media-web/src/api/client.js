@@ -99,6 +99,14 @@ export function createClient({ base = apiBase(), fetchImpl = (...a) => globalThi
       subscribeWebhook: (org, endpointId, eventType) => request("POST", `/v1/organizations/${encodeURIComponent(org)}/webhooks/subscriptions`, { endpointId, eventType }),
       unsubscribeWebhook: (org, subscriptionId) => request("DELETE", `/v1/organizations/${encodeURIComponent(org)}/webhooks/subscriptions/${encodeURIComponent(subscriptionId)}`),
     },
+    // Platform admin (PV-67): operators only; the API answers 404 to anyone else.
+    admin: {
+      cases: (status = "open") => request("GET", `/v1/media/admin/abuse-cases?status=${encodeURIComponent(status)}`),
+      decide: (caseId, decision, note) => request("POST", `/v1/media/admin/abuse-cases/${encodeURIComponent(caseId)}/${decision}`, { note }),
+      file: (org, libId, fileId, action, note) => request("POST", `/v1/media/admin/organizations/${encodeURIComponent(org)}/libraries/${encodeURIComponent(libId)}/files/${encodeURIComponent(fileId)}/${action}`, note === undefined ? {} : { note }),
+      failures: (status = "open") => request("GET", `/v1/media/admin/pipeline-failures?status=${encodeURIComponent(status)}`),
+      suspend: (org, on, reason) => request("POST", `/v1/media/admin/organizations/${encodeURIComponent(org)}/${on ? "suspend" : "unsuspend"}`, { reason }),
+    },
     // In-app notifications (PV-51): the caller's own, across teams.
     notifications: {
       list: (before) => request("GET", `/v1/media/notifications${before ? `?before=${encodeURIComponent(before)}` : ""}`),

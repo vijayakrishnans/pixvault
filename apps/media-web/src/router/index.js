@@ -8,6 +8,7 @@ const routes = [
   { path: "/login", name: "login", component: () => import("../views/Login.vue"), meta: { public: true } },
   { path: "/onboarding", name: "onboarding", component: () => import("../views/Onboarding.vue") },
   { path: "/", name: "home", component: () => import("../views/Home.vue") },
+  { path: "/admin", name: "admin", component: () => import("../views/Admin.vue") },
   { path: "/o/:org/usage", name: "usage", component: () => import("../views/Usage.vue"), props: true },
   { path: "/o/:org/l/:lib", name: "library", component: () => import("../views/UploadHome.vue"), props: true },
   { path: "/o/:org/l/:lib/settings", name: "librarySettings", component: () => import("../views/SystemConfig.vue"), props: true },

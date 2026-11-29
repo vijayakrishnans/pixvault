@@ -49,6 +49,7 @@ import { handleLiveTicket, handleBatch, handleCreateFolder, handleListFolders, h
 import {
   handleAbuseIntake,
   handleAdminFile,
+  handleAdminReprocess,
   handleAdminPipelineFailures,
   handleDecideCase,
   handleListAbuseCases,
@@ -157,7 +158,7 @@ const ACCEPT_INVITATIONS = "/v1/media/invitations/accept";
 const ABUSE_INTAKE = "/v1/media/abuse-reports";
 const ADMIN_CASES = "/v1/media/admin/abuse-cases";
 const ADMIN_CASE_RE = /^\/v1\/media\/admin\/abuse-cases\/([^/]+)\/(takedown|dismiss)$/;
-const ADMIN_FILE_RE = /^\/v1\/media\/admin\/organizations\/([^/]+)\/libraries\/([^/]+)\/files\/([^/]+)\/(takedown|reinstate)$/;
+const ADMIN_FILE_RE = /^\/v1\/media\/admin\/organizations\/([^/]+)\/libraries\/([^/]+)\/files\/([^/]+)\/(takedown|reinstate|reprocess)$/;
 const ADMIN_ORG_RE = /^\/v1\/media\/admin\/organizations\/([^/]+)\/(suspend|unsuspend)$/;
 const ADMIN_FAILURES = "/v1/media/admin/pipeline-failures";
 
@@ -341,6 +342,7 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
       const libId = parseLibraryPublicId(m[2]!);
       const fid = parseFilePublicId(m[3]!);
       if (!orgId || !libId || !fid) return nf();
+      if (m[4] === "reprocess") return method === "POST" ? await handleAdminReprocess(ctx, orgId, libId, fid) : methodNotAllowed(requestId);
       return method === "POST" ? await handleAdminFile(ctx, request, orgId, libId, fid, m[4] as "takedown" | "reinstate") : methodNotAllowed(requestId);
     }
     if ((m = path.match(ADMIN_ORG_RE))) {

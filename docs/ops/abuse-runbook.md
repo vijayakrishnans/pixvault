@@ -3,6 +3,12 @@
 How Pixvault's operators handle reports, take files down and suspend teams. Design: `specs/epics/pixvault-team-media/design.md` §4.9.
 Status and known limits: `specs/epics/pixvault-team-media/GAPS.md` (G50, G55, G61, G62, G65–G69).
 
+## The admin screen (PV-67)
+
+Operators can do everything below in the app at `/admin` (not linked from the menu): the report queue with a
+10-minute view link, take down, dismiss and reinstate with a note; failed pipeline runs with replay; and team
+suspension. Anyone else gets "Not found". The API calls below still work and are what the screen uses.
+
 ## Who can act
 
 Only **platform operators** can act. They are subject ids in the D1 table `platform_media_operators` of each environment.

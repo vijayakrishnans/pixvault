@@ -279,6 +279,11 @@ Each PR says which of these it touches and what it did:
 - **A05:** public, static pages with no data and no third-party scripts; text is rendered by Vue as text.
 - **Honesty:** the privacy page states only what the code does (location data removed by default, keys sealed and import credentials erased, API keys hashed, logs without contents, 90-day notifications); a test pins those statements so they change with the code.
 
+### Platform admin screen (PV-67): how the checklist was met
+- **A01:** every admin route checks `platform_media_operators` and answers 404 otherwise; the screen isn't linked from the menu and shows "Not found" to non-operators. The new replay route is operator-only and audited.
+- **A09:** takedowns, dismissals, reinstatements, suspensions and replays are audited with the operator's note; report view links are signed for 10 minutes and stop working once a file is taken down.
+- **A03:** report details and notes are rendered as text.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;
