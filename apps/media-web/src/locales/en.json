@@ -28,7 +28,10 @@
     "signOut": "Sign out",
     "guestOf": "Shared with you",
     "team": "Team",
-    "usage": "Usage"
+    "usage": "Usage",
+    "help": "Help",
+    "terms": "Terms",
+    "privacy": "Privacy"
   },
   "onboarding": {
     "title": "Create your team",
@@ -569,5 +572,146 @@
     "notIncluded": "Not on this plan",
     "unlimited": "unlimited",
     "note": "Storage counts each file's bytes once, even when it's in several places. Plans are changed in Org admin."
+  },
+  "pages": {
+    "updated": "Last updated {date}.",
+    "help": {
+      "title": "Help",
+      "intro": "How Pixvault works, in short. Each library has its own people, rules and storage.",
+      "sections": [
+        {
+          "h": "Libraries and roles",
+          "p": [
+            "A team has libraries. In each, managers change settings and people; editors upload, rename, move, share and delete; uploaders add files and see their own; viewers see everything. Guests from outside the team can be invited as uploaders or viewers."
+          ]
+        },
+        {
+          "h": "Uploading",
+          "p": [
+            "Drop files or folders onto a library, or paste an image. Large files upload in parts and can resume. Images are checked and their location data removed before anyone can open them, so a new image can take a few seconds to appear."
+          ]
+        },
+        {
+          "h": "Finding files",
+          "p": [
+            "Search names, folders and tags; filter by type, state or who uploaded. Collections group files from anywhere in the library. Deleted files wait in the trash for the library's retention period and can be restored."
+          ]
+        },
+        {
+          "h": "Sharing",
+          "p": [
+            "Share links give people outside the team a view of a file, folder or collection, with an optional password, expiry and download limit. Upload links let outsiders send files into one folder; what they send waits for review. Where public sharing is turned off on this service, links are private to the team."
+          ]
+        },
+        {
+          "h": "Notifications",
+          "p": [
+            "The bell shows mentions in comments, new roles and files arriving through your upload links, with or without email."
+          ]
+        },
+        {
+          "h": "Keys, clients and automation",
+          "p": [
+            "In a library's Settings → Developer, create an API key limited to a role, and copy a ready-made config for ShareX, PicGo or uPic. The same key opens the library over WebDAV (as the password), the REST API (reference linked there), and the MCP server for AI assistants. Webhooks send file events to your systems."
+          ]
+        },
+        {
+          "h": "Storage and imports",
+          "p": [
+            "Managers can keep a library's files in their own S3-compatible bucket (Settings → Storage), and move them back. Settings → Import brings files over from another image host's backup, an S3 bucket or a WebDAV folder; the source is only read."
+          ]
+        },
+        {
+          "h": "Plans and usage",
+          "p": [
+            "The Usage page shows your plan, storage and uploads this month. Plans are changed in Org admin."
+          ]
+        },
+        {
+          "h": "Reporting abuse",
+          "p": [
+            "Every public file page has a Report link. Reports are reviewed, and files that break the terms are taken down."
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms",
+      "intro": "Pixvault is an open-source project (MIT license), offered as is. Using it means agreeing to these terms.",
+      "sections": [
+        {
+          "h": "Your files",
+          "p": [
+            "You keep the rights to what you upload. You give the service permission to store, process (for example, removing location data and checking images for safety) and serve your files as you choose."
+          ]
+        },
+        {
+          "h": "What isn't allowed",
+          "p": [
+            "Illegal content; content that sexualises minors; malware; content that infringes others' rights; harassment; using the service to attack others or to get around its limits. Reported content is reviewed; content that breaks these rules is removed, and teams that keep breaking them can be suspended."
+          ]
+        },
+        {
+          "h": "No warranty",
+          "p": [
+            "The service is provided without warranty of any kind and may change, be interrupted or stop. Keep copies of anything you can't afford to lose."
+          ]
+        },
+        {
+          "h": "Limits",
+          "p": [
+            "Plans set storage, upload and file-size limits. Automated or abusive traffic can be rate-limited or blocked."
+          ]
+        },
+        {
+          "h": "Changes",
+          "p": [
+            "These terms may change; the date at the bottom says when they last did."
+          ]
+        }
+      ]
+    },
+    "privacy": {
+      "title": "Privacy",
+      "intro": "What Pixvault keeps, why, and for how long.",
+      "sections": [
+        {
+          "h": "What we keep",
+          "p": [
+            "Your account email; your teams, libraries, roles and settings; the files you upload and their details (name, size, type, tags); comments; and short operational logs keyed by request id. Logs never contain file contents, links with signatures, or keys."
+          ]
+        },
+        {
+          "h": "Location data",
+          "p": [
+            "Location data is removed from images by default before they're stored for serving."
+          ]
+        },
+        {
+          "h": "Keys and passwords you give us",
+          "p": [
+            "Bucket keys, WebDAV passwords and channel tokens are encrypted and opened only by the storage service when needed; import credentials are erased when the import ends. API keys are stored only as hashes."
+          ]
+        },
+        {
+          "h": "No tracking",
+          "p": [
+            "There are no ads and no third-party trackers. Webhooks and imports contact only the addresses you set up."
+          ]
+        },
+        {
+          "h": "How long",
+          "p": [
+            "Files stay until you delete them; deleted files are purged after the library's trash retention. Notifications are kept for 90 days."
+          ]
+        },
+        {
+          "h": "Your choices",
+          "p": [
+            "You can download your files at any time (one by one in the app, or all of them over WebDAV or the API), and delete them. To close an account or ask a question, use the project's issue tracker."
+          ]
+        }
+      ]
+    }
   }
 }

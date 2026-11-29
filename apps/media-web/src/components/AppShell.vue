@@ -48,6 +48,7 @@
       </div>
 
       <div class="side-foot">
+        <router-link to="/help" class="foot-link" data-test="nav-help"><el-icon><QuestionFilled /></el-icon>{{ $t("nav.help") }}</router-link>
         <a v-if="consoleUrl" :href="consoleUrl" class="foot-link" target="_blank" rel="noopener">
           <el-icon><Setting /></el-icon>{{ $t("nav.orgAdmin") }}
         </a>

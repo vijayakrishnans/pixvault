@@ -6,7 +6,7 @@ import ElementPlus from "element-plus";
 import "element-plus/dist/index.css";
 import "element-plus/theme-chalk/dark/css-vars.css";
 import {
-  Bell, ChatLineRound, Close, DataLine, Delete, Document, Files, Folder, FolderAdd, FolderOpened, Grid, Headset, Hide, List, Menu, Picture, Plus, Search, Setting, Share,
+  Bell, ChatLineRound, Close, DataLine, QuestionFilled, Delete, Document, Files, Folder, FolderAdd, FolderOpened, Grid, Headset, Hide, List, Menu, Picture, Plus, Search, Setting, Share,
   SwitchButton, Upload, VideoCamera, View,
 } from "@element-plus/icons-vue";
 
@@ -44,7 +44,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (
 const app = createApp(App);
 // Only the icons the app uses (registering all of them added ~300 kB).
 const icons = {
-  Bell, ChatLineRound, Close, DataLine, Delete, Document, Files, Folder, FolderAdd, FolderOpened, Grid, Headset, Hide, List, Menu, Picture, Plus, Search, Setting, Share,
+  Bell, ChatLineRound, Close, DataLine, QuestionFilled, Delete, Document, Files, Folder, FolderAdd, FolderOpened, Grid, Headset, Hide, List, Menu, Picture, Plus, Search, Setting, Share,
   SwitchButton, Upload, VideoCamera, View,
 };
 for (const [key, component] of Object.entries(icons)) app.component(key, component);

@@ -1,0 +1,21 @@
+# PV-66: PV11, Help, Terms and Privacy pages. Minted under milestone PV11; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-66
+spec:
+  goal: "Public Help, Terms and Privacy pages in the app (both languages), linked from the sign-in page and the side menu: help explains libraries, roles, uploading, finding, sharing, notifications, keys and clients, storage, imports, plans and reporting; terms and privacy are plain notices for an open-source project that state what the service actually does."
+  affects:
+    - default/pixvault/media-web
+    - default/pixvault/media-web-tests
+    - apps/media-web/**
+    - tests/media-web/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "help, terms and privacy have the same sections in both languages (test)"
+    - "the pages are public and linked from the sign-in page (test, and on stage without signing in)"
+    - "the privacy page matches what the service does with location data, secrets, logs and retention (test)"
+  gates: []
