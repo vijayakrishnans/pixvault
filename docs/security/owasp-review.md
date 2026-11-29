@@ -275,6 +275,10 @@ Each PR says which of these it touches and what it did:
 - **A01:** the usage endpoint answers only to people with standing in the org; plans are changed only in Org admin (billing-worker's own checks).
 - **Business logic:** losing BYO storage on a plan never strands files: moving back to managed storage is always allowed.
 
+### Help, Terms and Privacy (PV-66): how the checklist was met
+- **A05:** public, static pages with no data and no third-party scripts; text is rendered by Vue as text.
+- **Honesty:** the privacy page states only what the code does (location data removed by default, keys sealed and import credentials erased, API keys hashed, logs without contents, 90-day notifications); a test pins those statements so they change with the code.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

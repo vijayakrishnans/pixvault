@@ -16,7 +16,7 @@ What *isn't* built, or is blocked, is tracked item by item in [`GAPS.md`](GAPS.m
 | PV8: custom domains | | |
 | PV9: developer surface | ✅ done 2026-11-29: PV-49 API keys; PV-50 BYO vs real S3; PV-51 in-app notifications; PV-52 `/upload` and client configs; PV-53 Developer tab; PV-54/55 WebDAV; PV-56 caller-scoped replays; PV-57 OpenAPI and `/api/v1`; PV-58 file webhooks; PV-59 MCP | #51–#61, PV-60 (this PR) |
 | PV10: import | ✅ done 2026-11-29: PV-61 import framework and ImgBed backups; PV-62 Import tab; PV-63 S3 and WebDAV; PV-64 Telegram, Discord and Hugging Face files | #63–#65, PV-64 (this PR) |
-| PV11: prod and launch | in progress: PV-65 plans, quotas and the Usage page | PV-65 (this PR) |
+| PV11: prod and launch | in progress: PV-65 plans, quotas and the Usage page; PV-66 Help, Terms and Privacy | #67, PV-66 (this PR) |
 
 ## Departures from the design
 

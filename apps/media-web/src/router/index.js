@@ -4,6 +4,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import store from "../store";
 
 const routes = [
+  { path: "/:page(help|terms|privacy)", name: "info", component: () => import("../views/InfoPage.vue"), props: true, meta: { public: true } },
   { path: "/login", name: "login", component: () => import("../views/Login.vue"), meta: { public: true } },
   { path: "/onboarding", name: "onboarding", component: () => import("../views/Onboarding.vue") },
   { path: "/", name: "home", component: () => import("../views/Home.vue") },

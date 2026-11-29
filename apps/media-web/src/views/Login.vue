@@ -31,6 +31,11 @@
 
       <el-alert v-if="error" type="error" :closable="false" :title="error" class="err" />
     </section>
+    <nav class="legal" data-test="login-links">
+      <router-link to="/help">{{ $t("nav.help") }}</router-link>
+      <router-link to="/terms">{{ $t("nav.terms") }}</router-link>
+      <router-link to="/privacy">{{ $t("nav.privacy") }}</router-link>
+    </nav>
   </div>
 </template>
 
@@ -88,6 +93,8 @@ export default {
 </script>
 
 <style scoped>
+.legal { display: flex; gap: 16px; justify-content: center; margin-top: 16px; font-size: 13px; }
+.legal a { color: var(--el-text-color-secondary); }
 .login {
   min-height: 100vh;
   display: grid;

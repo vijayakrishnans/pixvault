@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-65._
+_Last updated: 2026-11-29, PV-66._
 
 ## Blocked
 
@@ -152,6 +152,7 @@ _Last updated: 2026-11-29, PV-65._
 | G121 | **Can't import from Pixvault's own WebDAV while on workers.dev** | A Worker can't `fetch()` another Worker of the same account through its workers.dev address (Cloudflare allows only service bindings, or a Custom Domain). So pointing an import at this Pixvault's `/dav/` fails as `NoSuchFolder`. Other WebDAV and S3 servers are unaffected. | Found on stage (PV-63); copying between libraries isn't an import's job. | Works once the API is on a Custom Domain (W-6) |
 | G122 | **Chunked ImgBed files aren't imported** | Files an old host stored in pieces (`IsChunked`, large Telegram/Discord uploads) are reported as `chunked`. | Reassembling needs the chunk list and every piece's channel; rare for images. | If teams need it |
 | G123 | **New media entitlements reach existing orgs at their next plan change** | billing-worker materialises entitlements when a plan is assigned; orgs already subscribed don't have the media rows yet. | media-worker falls back to the plan's defaults (MEDIA_PLAN_LIMITS by plan code), which are the same values, so nothing differs in practice. | A one-off re-materialise if values ever diverge |
+| G124 | **Terms and privacy are open-source notices, not reviewed legal text** | They say what the service does and what isn't allowed, but haven't been reviewed by a lawyer, and name no grievance officer. | The project is open source for now (the user's decision, W-1/W-2 deferred). | W-1 and W-2 before any commercial launch |
 
 ## Closed
 
