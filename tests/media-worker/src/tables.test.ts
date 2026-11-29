@@ -21,6 +21,7 @@ describe("media control tables", () => {
       "media_dav_credentials",
       "media_domains",
       "media_import_jobs",
+      "media_import_sources",
       "media_libraries",
       "media_library_invitations",
       "media_library_members",

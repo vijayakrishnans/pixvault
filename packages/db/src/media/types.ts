@@ -224,7 +224,11 @@ export interface MediaRepository {
   /** Count one download if the link is live and under its limit; false when the limit is reached. */
   consumeShareDownload(id: string, at: Date): Promise<MediaResult<boolean>>;
   // upload links (PV6)
-  createImportJob(input: { orgId: string; libraryId: string; source: ImportSource; sourceRef: string; label: string; stats: ImportStats; manifestKey: string; createdBy: string; at: Date }): Promise<MediaResult<ImportJob>>;
+  createImportSource(input: { id: string; orgId: string; libraryId: string; kind: ImportSourceKind; config: Record<string, unknown>; credentialRef: string; createdBy: string; at: Date }): Promise<MediaResult<ImportSourceRow>>;
+  getImportSource(orgId: string, libraryId: string, id: string): Promise<MediaResult<ImportSourceRow>>;
+  /** Wipe the source's credential; the row stays as the record. */
+  forgetImportSource(orgId: string, libraryId: string, id: string, at: Date): Promise<MediaResult<boolean>>;
+  createImportJob(input: { orgId: string; libraryId: string; source: ImportSource; sourceRef: string; label: string; stats: ImportStats; manifestKey: string | null; createdBy: string; at: Date }): Promise<MediaResult<ImportJob>>;
   getImportJob(orgId: string, libraryId: string, id: string): Promise<MediaResult<ImportJob>>;
   listImportJobs(orgId: string, libraryId: string): Promise<MediaResult<ImportJob[]>>;
   countActiveImports(orgId: string, libraryId: string): Promise<MediaResult<number>>;
@@ -259,6 +263,20 @@ export interface UploadLinkLimits {
   maxTotalBytes: number;
   /** MIME patterns like "image/*" or "application/pdf"; empty means any type the library allows. */
   allowedTypes: string[];
+}
+
+/** A credentialed import source (PV-63). Only storage-worker opens credentialRef. */
+export type ImportSourceKind = "s3" | "webdav";
+export interface ImportSourceRow {
+  id: string;
+  orgId: string;
+  libraryId: string;
+  kind: ImportSourceKind;
+  config: Record<string, unknown>;
+  credentialRef: string | null;
+  createdBy: string;
+  createdAt: string;
+  forgottenAt: string | null;
 }
 
 /** An import job (PV10). */

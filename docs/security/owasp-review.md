@@ -257,6 +257,13 @@ Each PR says which of these it touches and what it did:
 - **Privacy:** the backup file is read in the browser only to check its shape and count its files, sent once with the request, and dropped from the page afterwards; it isn't stored in the browser.
 - **A03:** source ids, labels and reasons are rendered as text; unknown reason codes are shown as codes.
 
+### S3 and WebDAV import sources (PV-63): how the checklist was met
+- **A02/A07 credentials:** bucket keys and WebDAV passwords go from the request straight to storage-worker, are envelope-encrypted under `STORAGE_KEK` bound to org, library and source id, never returned or logged, and wiped (`credential_ref` NULL) when the import ends, however it ends. media-worker never stores them; the form forgets them once sent.
+- **Read-only at the source:** the source check is a listing (S3 `GET ?prefix`, WebDAV `PROPFIND Depth: 0`), never a write; imports only list and GET. Tests record every request a source receives.
+- **A10 SSRF:** S3 endpoints and WebDAV URLs must be https with a public host name (no IP literals, local or internal names, credentials, odd ports or queries); redirects are refused; WebDAV hrefs are followed only on the same origin and under the root, and the paging cursor is checked to stay under it; reads are refused outside the prefix or root.
+- **A01:** managers only, authorised before anything is sent to the source (so the endpoint can't be used to probe addresses); a source belongs to one org and library.
+- **A04:** deadlines on every source request (15 s for listings, 120 s for reads), 50 entries per page, 100 MB per file.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

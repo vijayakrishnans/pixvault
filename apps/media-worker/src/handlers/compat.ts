@@ -29,6 +29,12 @@ const EXT_MIME: Record<string, string> = {
   pdf: "application/pdf", txt: "text/plain", json: "application/json", zip: "application/zip",
 };
 
+/** A MIME type for a file name, by extension (application/octet-stream when unknown). */
+export function mimeFor(name: string): string {
+  const ext = /\.([A-Za-z0-9]{1,10})$/.exec(name)?.[1]?.toLowerCase();
+  return (ext && EXT_MIME[ext]) || "application/octet-stream";
+}
+
 /** ImgBed's error shape: `{ code, error }` with an HTTP status. */
 function fail(status: number, code: string, error: string): Response {
   return Response.json({ code, error }, { status, headers: { "cache-control": "no-store" } });

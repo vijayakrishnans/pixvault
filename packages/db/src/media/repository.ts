@@ -6,6 +6,7 @@ import type {
   UploadLink,
   ApiKey,
   ImportJob,
+  ImportSourceRow,
   MediaNotification,
   UploadLinkLimits,
   AbuseCase,
@@ -100,6 +101,26 @@ function toStorageBackend(row: Row): StorageBackend {
     lastCheckAt: row.last_check_at == null ? null : String(row.last_check_at),
     lastError: row.last_error == null ? null : String(row.last_error),
     ...(row.created_at == null ? {} : { createdAt: String(row.created_at) }),
+  };
+}
+
+function toImportSource(r: Row): ImportSourceRow {
+  let config: Record<string, unknown> = {};
+  try {
+    config = JSON.parse(String(r.config_json ?? "{}")) as Record<string, unknown>;
+  } catch {
+    config = {};
+  }
+  return {
+    id: String(r.id),
+    orgId: String(r.org_id),
+    libraryId: String(r.library_id),
+    kind: String(r.kind) as ImportSourceRow["kind"],
+    config,
+    credentialRef: r.credential_ref == null ? null : String(r.credential_ref),
+    createdBy: String(r.created_by),
+    createdAt: String(r.created_at),
+    forgottenAt: r.forgotten_at == null ? null : String(r.forgotten_at),
   };
 }
 
@@ -844,6 +865,41 @@ export function createMediaRepository(executor: SqlExecutor): MediaRepository {
         return { ok: true, value: true };
       } catch {
         return internal("Failed to retire the storage backend");
+      }
+    },
+
+    async createImportSource(input) {
+      try {
+        const r = await executor.execute<Row>(
+          `INSERT INTO media_import_sources (id, org_id, library_id, kind, config_json, credential_ref, created_by, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+          [input.id, input.orgId, input.libraryId, input.kind, JSON.stringify(input.config), input.credentialRef, input.createdBy, input.at.toISOString()],
+        );
+        return { ok: true, value: toImportSource(r.rows[0]!) };
+      } catch {
+        return internal("Failed to create the import source");
+      }
+    },
+
+    async getImportSource(orgId, libraryId, id) {
+      try {
+        const r = await executor.execute<Row>(`SELECT * FROM media_import_sources WHERE id = $1 AND org_id = $2 AND library_id = $3`, [id, orgId, libraryId]);
+        if (r.rowCount === 0) return { ok: false, error: { kind: "not_found", entity: "import_source" } };
+        return { ok: true, value: toImportSource(r.rows[0]!) };
+      } catch {
+        return internal("Failed to read the import source");
+      }
+    },
+
+    async forgetImportSource(orgId, libraryId, id, at) {
+      try {
+        await executor.execute(
+          `UPDATE media_import_sources SET credential_ref = NULL, forgotten_at = COALESCE(forgotten_at, $4) WHERE id = $1 AND org_id = $2 AND library_id = $3`,
+          [id, orgId, libraryId, at.toISOString()],
+        );
+        return { ok: true, value: true };
+      } catch {
+        return internal("Failed to forget the import source");
       }
     },
 

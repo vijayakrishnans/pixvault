@@ -533,6 +533,17 @@
       "name_taken": "too many files with this name",
       "quota_exceeded": "your team's storage is full",
       "unsupported_type": "this library doesn't accept the type"
-    }
+    },
+    "kinds": {
+      "backup": "Another image host",
+      "s3": "S3 bucket",
+      "webdav": "WebDAV folder"
+    },
+    "prefix": "Folder in the bucket (optional)",
+    "davUrl": "Folder address",
+    "davUser": "User name",
+    "davPassword": "Password",
+    "readOnly": "The source is only read: nothing there is changed or deleted. The keys are kept sealed while the import runs and erased when it ends.",
+    "sourceFailed": "The source couldn't be listed with these settings ({code})"
   }
 }

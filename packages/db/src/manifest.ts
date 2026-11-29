@@ -291,5 +291,14 @@ export const manifest: MigrationManifest = {
       description:
         "Imports (PV10): source reference, manifest, error and finish time on media_import_jobs",
     },
+    {
+      id: "320_media_import_sources",
+      context: "media",
+      path: "320_media_import_sources/up.sql",
+      checksum:
+        "e006dfd18d46606f08f0d77b0b504134c1f035ab414ddf5f86d930b8b13b0a58",
+      description:
+        "Import sources (PV10): S3 and WebDAV sources with sealed, wipeable credentials",
+    },
   ],
 };
