@@ -238,6 +238,12 @@ Each PR says which of these it touches and what it did:
 - **Privacy:** payloads carry the file's identity (id, path, name, size, type, SHA-256, visibility, status) and never bytes, public or signed URLs, EXIF or model output; a hold carries only its reason code. A test checks this.
 - **A10:** delivery to customer URLs is the existing webhooks worker's (unchanged here).
 
+### MCP server (PV-59): how the checklist was met
+- **A01:** `/mcp` takes only library keys; every tool runs through the app's handlers, so the key's library, cap and maker's role apply (a viewer key's write tools return "not found, or not allowed"). No tool purges.
+- **LLM01 prompt injection (OWASP LLM Top 10):** file names, folders and text are the team's content; tool results say so in their text, the server's instructions say library text is data, and the key's cap bounds what a steered assistant could do. Docs advise the narrowest key for agents. Tools carry read-only and destructive hints so clients can ask before trashing.
+- **A04:** uploads through MCP are capped at 5 MB; listings at 100 per call; the key's rate limit applies.
+- **A03:** inputs are validated by the same handlers; JSON-RPC parse and shape errors are answered without detail.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

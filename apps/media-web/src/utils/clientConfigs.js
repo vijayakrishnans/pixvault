@@ -81,3 +81,8 @@ export function keyRolesFor(myRole) {
   if (myRole === "viewer") return ["viewer"];
   return [];
 }
+
+/** An MCP client entry (Streamable HTTP with a bearer header), as Claude Code, Cursor and others accept it. */
+export function mcpConfigFor(api) {
+  return `${JSON.stringify({ mcpServers: { pixvault: { type: "http", url: `${api}/mcp`, headers: { Authorization: `Bearer ${KEY_PLACEHOLDER}` } } } }, null, 2)}\n`;
+}

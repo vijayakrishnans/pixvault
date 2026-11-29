@@ -1,0 +1,31 @@
+# PV-59: PV9, the MCP server. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-59
+spec:
+  goal: "An MCP server for one library at /mcp: Streamable HTTP, stateless JSON-RPC, signed in with a library API key; tools for library info, listing and searching files, file details, folders, time-limited links, creating folders, moving, trashing, restoring and small uploads, all through the app's handlers within the key's cap; results label library text as data; the Developer tab and docs show the client config."
+  affects:
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/media-web
+    - default/pixvault/media-worker-tests
+    - default/pixvault/api-edge-tests
+    - default/pixvault/media-web-tests
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - apps/media-web/**
+    - tests/media-worker/**
+    - tests/api-edge/**
+    - tests/media-web/**
+    - docs/clients/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "initialize, initialized, ping and tools/list follow MCP 2025-06-18 (test)"
+    - "every tool works for an editor key, and a viewer key can only read (test)"
+    - "bad input, unknown tools and methods, and callers without a key get the right JSON-RPC or tool errors (test)"
+    - "on stage, an MCP client lists and uploads a file through /mcp (deployed stage check)"
+  gates: []

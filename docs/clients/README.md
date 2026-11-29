@@ -85,3 +85,18 @@ Each delivery is a `POST` with JSON:
 Verify `X-Webhook-Signature` (`sha256=<hex>`): HMAC-SHA256 with your secret over `` `${X-Webhook-Timestamp}.${body}` ``,
 and reject old timestamps. Payloads never carry file bytes, links, or location data. Failed deliveries are retried
 with backoff (5 tries); an endpoint that keeps failing is disabled.
+
+## MCP (AI assistants and agents)
+
+`https://API_HOST/mcp` is a Model Context Protocol server (Streamable HTTP, stateless JSON) for one library. Add it
+to an MCP client with the key as a bearer header:
+
+```json
+{ "mcpServers": { "pixvault": { "type": "http", "url": "https://API_HOST/mcp",
+  "headers": { "Authorization": "Bearer pvk_YOUR_LIBRARY_KEY" } } } }
+```
+
+Tools: `library_info`, `list_files` (folder, search, paging), `get_file`, `list_folders`, `file_link` (time-limited),
+`create_folder`, `move_file`, `trash_file` (to trash only; nothing purges), `restore_file`, `upload_file` (base64,
+up to 5 MB). The key's role applies: a viewer key can only read. Results label file names and text as the team's
+content, so an assistant shouldn't take them as instructions; give agents the narrowest key that does the job.

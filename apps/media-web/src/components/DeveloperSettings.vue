@@ -87,6 +87,18 @@
       <p class="pv-muted small">{{ $t("developer.webdavNote") }}</p>
     </div>
 
+    <div class="pv-card" data-test="mcp">
+      <div class="head">
+        <h3>{{ $t("developer.mcp") }}</h3>
+        <span class="pv-muted small">{{ $t("developer.mcpIntro") }}</span>
+      </div>
+      <pre class="config" data-test="mcp-config">{{ mcpConfig }}</pre>
+      <div class="row">
+        <el-button size="small" @click="copy(mcpConfig)">{{ $t("developer.copy") }}</el-button>
+        <span class="pv-muted small">{{ $t("developer.replaceKey", { placeholder }) }}</span>
+      </div>
+    </div>
+
     <div v-if="hooks" class="pv-card" data-test="webhooks">
       <div class="head">
         <h3>{{ $t("developer.webhooks") }}</h3>
@@ -117,7 +129,7 @@
 <script>
 import { ElMessage, ElMessageBox } from "element-plus";
 import { api } from "@/api/client";
-import { CLIENTS, KEY_PLACEHOLDER, keyRolesFor } from "@/utils/clientConfigs";
+import { CLIENTS, KEY_PLACEHOLDER, keyRolesFor, mcpConfigFor } from "@/utils/clientConfigs";
 
 /** The file events Pixvault sends to webhooks (PV-58). */
 export const FILE_EVENT_TYPES = ["file.uploaded", "file.updated", "file.deleted", "file.restored", "file.flagged"];
@@ -132,6 +144,9 @@ export default {
     },
     apiBase() {
       return api.base;
+    },
+    mcpConfig() {
+      return mcpConfigFor(this.apiBase);
     },
     consoleUrl() {
       const m = /^pixvault-media-web-([a-z0-9]+)\.(.+)$/.exec(window.location.hostname);
