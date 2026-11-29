@@ -39,7 +39,7 @@ const toPublic = (j: ImportJob): PublicImport => ({
 
 const unavailable = (ctx: Ctx) => errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
 
-/** POST …/imports { source: "imgbed-export", instanceUrl, backup, label? } */
+/** POST …/imports { source: "imgbed-export" | "host-backup", instanceUrl, backup, label? } */
 export async function handleCreateImport(ctx: Ctx, request: Request, orgId: string, libraryId: string): Promise<Response> {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > MAX_BACKUP_BYTES) return errorResponse("too_large", "The backup file is too large", 413, ctx.requestId, { max: MAX_BACKUP_BYTES });
@@ -53,7 +53,8 @@ export async function handleCreateImport(ctx: Ctx, request: Request, orgId: stri
   }
   if (!b || typeof b !== "object" || Array.isArray(b)) return validationError(ctx.requestId, { body: ["Must be a JSON object"] });
   const fields: Record<string, string[]> = {};
-  if (b.source !== "imgbed-export") fields.source = ["Must be imgbed-export"];
+  // "host-backup" is the app's neutral name for the same source (the app ships no upstream names).
+  if (b.source !== "imgbed-export" && b.source !== "host-backup") fields.source = ["Must be imgbed-export (or host-backup)"];
   const origin = publicOrigin(b.instanceUrl, ctx.env.ALLOW_TEST_IMPORT_SOURCES === "true");
   if (!origin) fields.instanceUrl = ["The ImgBed site's address, like https://img.example.com (a public https address)"];
   if (b.label !== undefined && (typeof b.label !== "string" || b.label.length > 100)) fields.label = ["At most 100 characters"];

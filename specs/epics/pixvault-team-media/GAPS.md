@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-61._
+_Last updated: 2026-11-29, PV-62._
 
 ## Blocked
 
@@ -148,7 +148,7 @@ _Last updated: 2026-11-29, PV-61._
 | G116 | **No `share.opened` event, and webhook endpoints are made in Org admin** | Design §4 lists `share.opened`; it isn't sent (public sharing is off in prod until W-5/W-6). Endpoints (URL and secret) are created in the Cirrus console; the app only subscribes them to file events. | The five file events cover what teams automate on; one secret-handling screen (the console's) instead of two. | `share.opened` with public sharing in prod |
 | G117 | **MCP: tools only, stateless, one library per key** | No MCP resources, prompts, SSE streaming or sessions; uploads through MCP are at most 5 MB; no OAuth (the client holds a key). An assistant can be steered by text inside file names (prompt injection), within what the key allows. | Tools cover what assistants need; results label library text as data; the key's cap bounds any misuse, so the docs advise the narrowest key. | OAuth for MCP if clients need it; resources for previews |
 | G118 | **ImgBed import reads public file URLs, from a backup file** | The importer lists files from an ImgBed backup and reads each one from the instance's public `/file/<id>`. Files the instance doesn't serve publicly (blocked, or behind its own auth) fail as `source_403`/`source_404` in the report. There's no import through ImgBed's admin API, so no stored ImgBed token. | Needs no credentials for the old site, so nothing secret is kept; the report lists every file that didn't come over. | An API-token mode, with the token sealed like bucket keys (PV-62+) |
-| G119 | **Imports: 100 MB per file, 20,000 files per job, one job at a time per library, no screen yet** | Bigger files are reported as `too_large`; bigger backups must be split. Imports are API-only until the Import tab. | A Worker holds each file to hash it; pages of 20 keep each step short. | The Import tab (PV-62); multipart import for big files if needed |
+| G119 | **Imports: 100 MB per file, 20,000 files per job, one job at a time per library** | Bigger files are reported as `too_large`; bigger backups must be split. Since PV-62 the Import tab starts and follows imports. | A Worker holds each file to hash it; pages of 20 keep each step short. | Multipart import for big files if needed |
 
 ## Closed
 
