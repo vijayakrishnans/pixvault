@@ -204,6 +204,13 @@ Each PR says which of these it touches and what it did:
 - **A04:** reads page 30 at a time from the newest 100; upload-link arrivals fold into one row per link per hour; writes are idempotent by a dedupe key.
 - **Privacy:** rows hold display text only (file and library names, a 140-character excerpt), never contents or links with secrets; they're pruned after 90 days.
 
+### Image-host upload API (PV-52): how the checklist was met
+- **A01:** only library API keys reach `/upload`; the key picks the library and acts as its maker within its cap, through the same handlers as the app (a viewer key gets 404). Signed-in sessions use the app's API instead.
+- **A02/A07:** the key may come in the query (G111); the edge strips `authCode` from the URL, hashes the key and forwards only the hash; responses are `no-store`.
+- **A03 path traversal:** `uploadFolder` and folders in file names are decoded once, `..` and lone `.` segments become `_` (as ImgBed does), control characters are removed, then the normal folder rules apply.
+- **A04:** 50 MB per request (checked from Content-Length before reading and again on the file), the key's rate limit, the plan's quotas and the library's type and size rules.
+- **A08:** the server hashes the bytes and the commit verifies them, as for any upload.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

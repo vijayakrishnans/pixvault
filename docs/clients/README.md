@@ -1,0 +1,41 @@
+# Upload clients
+
+Pixvault speaks the upload API that image-host clients already use (adapted from CloudFlare-ImgBed's `/upload`,
+MIT). Point a client at `https://API_HOST/upload` with a **library API key** and files land in that library as the
+member who made the key.
+
+1. In the app, create a key for the library (role **uploader** is enough). It's shown once.
+2. Pick a config below, replace `API_HOST` with the API host (on stage today:
+   `pixvault-api-edge-stage.vijayakrishnan12994.workers.dev`; the product domain comes later) and
+   `pvk_YOUR_LIBRARY_KEY` with the key.
+
+| Client | File | How |
+|---|---|---|
+| ShareX (Windows) | [`sharex.sxcu`](sharex.sxcu) | Double-click the file, or Destinations → Custom uploader settings → Import |
+| PicGo | [`picgo-web-uploader.json`](picgo-web-uploader.json) | Install the `web-uploader` plugin, then copy its section into PicGo's settings |
+| uPic (macOS) | [`upic.json`](upic.json) | Preferences → Host → + → Custom, and fill in the same values |
+| curl / scripts | [`curl.sh`](curl.sh) | `PIXVAULT_KEY=pvk_… ./curl.sh photo.png /screenshots` |
+
+## The API
+
+`POST /upload`, `multipart/form-data` with a `file` field.
+
+- **Key:** `Authorization: Bearer pvk_…` (preferred), an `authCode: pvk_…` header, or `?authCode=pvk_…`. Prefer a
+  header: query strings end up in shell history and proxy logs.
+- **Query options:**
+  - `uploadFolder`: a folder such as `screenshots/2026`; without it, a folder in the file name (`a/b/c.png`) is used.
+  - `uploadNameType`: `default` (`<time>_<name>`), `index` (`<time>.<ext>`), `origin` (the name as sent;
+    a taken name gets `(2)`, `(3)`…), `short` (8 random characters).
+  - `responseFormat=object`: one object instead of a one-element array.
+  - `visibility=public|private`: otherwise the library's default (public sharing is off in prod for now).
+  - `uploadChannel`, `channelName`, `autoRetry`, `serverCompress`, `returnFormat`: accepted and ignored.
+- **Response:** `[{ "src": "…", "id": "fil_…", "name": "…", "folder": "/…" }]`. `src` is always a full URL: a public
+  file's link, or for a private file a signed link valid for 7 days (with `expiresAt`). New images are checked and
+  have location data removed before they're served, so a link can answer 404 for a few seconds.
+- **Errors:** `{ "code": "…", "error": "…" }` with the HTTP status (401 bad key, 404 key can't upload here,
+  412 quota, 413 too large, 415 type not allowed in this library).
+- **Limits:** files up to 50 MB through this endpoint (use the `/v1` uploads API for larger ones, up to your plan's
+  limit); chunked uploads (`chunked`, `initChunked`, `merge`) aren't offered. The key's rate limit applies.
+
+Every config here is exercised by `tests/media-worker/src/compat.test.ts`, which uploads with each one's own field
+name, headers and result path.

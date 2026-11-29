@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-51._
+_Last updated: 2026-11-29, PV-52._
 
 ## Blocked
 
@@ -142,6 +142,10 @@ _Last updated: 2026-11-29, PV-51._
 | G106 | **Notifications arrive within a minute, not instantly** | The bell asks for new notifications every 60 seconds while the tab is visible; there's no push. | Polling is one cheap request a minute per open tab; the live socket is per library, not per person. | A per-person live channel, if people ask for it |
 | G107 | **Clicking a notification opens the library, not the file** | The app has no deep link to one file yet. | The notification names the file. | With a file deep link in the app |
 | G108 | **Few kinds of notification** | Only mentions, new library roles and upload-link arrivals. Files held by moderation, share-link opens and replies aren't notified. | The three that ask someone to act. | Alongside webhooks (PV9) |
+| G109 | **No chunked uploads on `/upload`; 50 MB there** | ImgBed's `chunked`/`initChunked`/`merge` flow isn't offered; a client that only uploads in chunks gets `CHUNKED_NOT_SUPPORTED`. | A Worker reads a multipart body into memory, so one request is capped at 50 MB. Larger files use the `/v1` uploads API (resumable parts, up to the plan's limit). | Map ImgBed's chunk calls onto upload-session parts if a client needs it |
+| G110 | **Client configs are replayed, not run in the real apps** | ShareX, PicGo and uPic aren't installable on the build machine, so `compat.test.ts` replays each config's URL, headers, form field and result path. uPic's result-path syntax is taken from its docs, unverified in the app. | Every config field the server sees or answers is tested; stage was checked with curl. | Someone tries each app once (a user check) |
+| G111 | **The key may travel in the query string** | `?authCode=pvk_…` is accepted because ImgBed's clients send it there; query strings land in shell history and proxy logs. | The edge strips it before forwarding and hashes it; the docs recommend the Authorization header; keys are revocable and library-scoped. | — (compatibility) |
+| G112 | **A private file's link from `/upload` lasts 7 days** | Clients paste `src` into documents; for a private file it is a signed link that stops working after 7 days. | The longest signed link the product issues; public files (when sharing is on) get a permanent link. | Public sharing in prod (W-5, W-6) |
 
 ## Closed
 

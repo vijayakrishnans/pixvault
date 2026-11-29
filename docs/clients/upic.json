@@ -1,0 +1,15 @@
+{
+  "name": "Pixvault",
+  "type": "custom",
+  "data": {
+    "url": "https://API_HOST/upload",
+    "method": "POST",
+    "field": "file",
+    "extensions": [],
+    "headers": [["Authorization", "Bearer pvk_YOUR_LIBRARY_KEY"]],
+    "bodys": [],
+    "resultPath": "[0].src",
+    "domain": "",
+    "saveKeyPath": ""
+  }
+}

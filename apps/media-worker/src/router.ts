@@ -74,6 +74,7 @@ import {
 } from "./ids.js";
 import { LIBRARY_KEY_SUBJECT } from "@saas/contracts/library-keys";
 import type { ApiKeyRole } from "@saas/db/media";
+import { handleCompatUpload } from "./handlers/compat.js";
 import { handleListNotifications, handleReadNotifications } from "./handlers/notifications.js";
 import { handleCreateApiKey, handleListApiKeys, handleRevokeApiKey, keyActor } from "./handlers/apikeys.js";
 
@@ -140,6 +141,7 @@ const FILE_VERSION_RESTORE_RE = new RegExp(`${LIB}\\/files\\/([^/]+)\\/versions\
 const MEDIA_USAGE_RE = /^\/v1\/organizations\/([^/]+)\/media-usage$/;
 const GUEST_LIBRARIES = "/v1/media/libraries";
 const NOTIFICATIONS = "/v1/media/notifications";
+const COMPAT_UPLOAD = "/v1/media/compat/upload";
 const NOTIFICATIONS_READ = "/v1/media/notifications/read";
 const ACCEPT_INVITATIONS = "/v1/media/invitations/accept";
 const ABUSE_INTAKE = "/v1/media/abuse-reports";
@@ -262,9 +264,10 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
     if (actor.subjectType === LIBRARY_KEY_SUBJECT) {
       const k = await keyActor(ctx, actor.subjectId);
       if (!k) return errorResponse("unauthenticated", "Authentication required", 401, requestId);
-      if (!keyMayUse(path, method, k.key!)) return nf();
+      if (path !== COMPAT_UPLOAD && !keyMayUse(path, method, k.key!)) return nf();
       ctx.actor = k;
     }
+    if (path === COMPAT_UPLOAD) return method === "POST" ? await handleCompatUpload(ctx, request, url) : methodNotAllowed(requestId);
     if ((m0 = path.match(API_KEYS_RE)) || (m0 = path.match(API_KEY_RE))) {
       const orgId = parseOrgPublicId(m0[1]!);
       const libId = parseLibraryPublicId(m0[2]!);
