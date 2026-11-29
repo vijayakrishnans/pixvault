@@ -213,7 +213,7 @@ document at `/api/v1/openapi.json` with short `/api/v1/libraries/{lib}` paths an
 (PV-50). Stage checks: `browser/pv49-api`, `pv51-ui`, `pv52-api`, `pv53-ui`, `pv54-dav`, `pv57-api`, `pv58-ui`,
 `pv59-mcp`, all passing. Open: G106–G117. Ledger: *Measured*.
 
-## PV10: import
+## PV10: import ✅
 
 This milestone adds one-way import from an ImgBed instance (export file or API), Telegram, Discord and Hugging
 Face channels via their APIs, and WebDAV and S3 sources, with progress, dedup and a report.
@@ -225,6 +225,15 @@ Face channels via their APIs, and WebDAV and S3 sources, with progress, dedup an
 **Done when**
 - importing a generated ImgBed fixture instance reproduces its folders, tags and files
 - the import never writes to the source (asserted against a recording fake)
+
+**As built (2026-11-29):** ImportFilesWorkflow brings files in through the app's own upload path as the manager who
+started the import (PV-61): from an ImgBed backup and its site, reproducing folders, names and tags; from an
+S3-compatible bucket or a WebDAV folder (PV-63); and, for files the old site no longer serves, from Telegram, Discord
+and Hugging Face with the team's tokens (PV-64). Credentials go only to storage-worker, which checks them read-only,
+seals them and wipes them when the import ends. Every source is read-only (recorded in tests), re-runs don't
+duplicate, and the Import tab starts and follows imports (PV-62). Stage: `browser/pv62-ui` 4/4 (a live import from a
+public https site). Not on stage: a WebDAV or S3 import from Pixvault itself, since Workers can't fetch another Worker
+of the same account on workers.dev (G121). Open: G118–G122. Ledger: *Measured*.
 
 ## PV11: prod and launch
 

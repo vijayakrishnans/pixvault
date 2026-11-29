@@ -266,7 +266,7 @@ export interface UploadLinkLimits {
 }
 
 /** A credentialed import source (PV-63). Only storage-worker opens credentialRef. */
-export type ImportSourceKind = "s3" | "webdav";
+export type ImportSourceKind = "s3" | "webdav" | "channels";
 export interface ImportSourceRow {
   id: string;
   orgId: string;

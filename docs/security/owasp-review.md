@@ -264,6 +264,12 @@ Each PR says which of these it touches and what it did:
 - **A01:** managers only, authorised before anything is sent to the source (so the endpoint can't be used to probe addresses); a source belongs to one org and library.
 - **A04:** deadlines on every source request (15 s for listings, 120 s for reads), 50 entries per page, 100 MB per file.
 
+### Channel files (PV-64): how the checklist was met
+- **A02/A07 tokens:** Telegram, Discord and Hugging Face tokens go only to storage-worker, are format-checked, verified with read-only identity calls (`getMe`, `users/@me`, `whoami-v2`), sealed like bucket keys and wiped when the import ends; never returned, logged or put in the report. The app clears them once sent.
+- **A10:** downloads are GETs to `api.telegram.org`, `discord.com` and its attachment CDN (`cdn.discordapp.com`, `media.discordapp.net`), and `huggingface.co` and its CDN (`*.hf.co`); redirects are followed by hand only to those hosts, and Authorization goes only to the first (API) hop. A Discord attachment pointing elsewhere is refused (tested).
+- **Read-only:** no call that changes anything at a service is made; tests record every request.
+- **A03:** channel references from the backup are validated (Telegram file ids, Discord snowflakes, Hugging Face repo names and paths without `.`/`..`).
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

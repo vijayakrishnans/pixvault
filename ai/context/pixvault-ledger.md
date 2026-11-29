@@ -149,6 +149,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-61 import: `imports/source.ts` (parseImgbedBackup, publicOrigin), `imports/run.ts` (runImport, importItem via upload handlers as creator), ImportFilesWorkflow (IMPORT_FILES), `handlers/imports.ts`; migration 310; index op addTags + pipeline tag merge.
 - PV-62 Import tab: `components/ImportSettings.vue`; app sends source `host-backup` (brand rule: no upstream names in shipped app).
 - PV-63: storage-worker `sources.ts` (/v1/storage/sources, /list, /get, /forget; table media_import_sources, migration 320); s3 listPage uses ListObjects v1 + marker (s3rver breaks on truncated v2); runner `Source` interface (imgbed/storage); Import tab S3/WebDAV forms.
+- PV-64: storage-worker `channels.ts` (kind channels, /v1/storage/sources/channel-get; migration 330 rebuilt media_import_sources for the kind CHECK); imgbed get() falls back to the channel. PV10 ✅ 2026-11-29. Next PV11.
 
 ## Open risks and deferred items
 

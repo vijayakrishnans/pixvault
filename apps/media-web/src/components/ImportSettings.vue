@@ -48,6 +48,14 @@
           </div>
           <div class="pv-muted small">{{ $t("imports.backupHint") }}</div>
         </el-form-item>
+        <details class="tokens" data-test="import-tokens">
+          <summary>{{ $t("imports.tokens") }}</summary>
+          <p class="pv-muted small">{{ $t("imports.tokensHint") }}</p>
+          <el-form-item label="Telegram" :error="fields.telegramBotToken?.[0] ?? ''"><el-input v-model="tokens.telegramBotToken" type="password" show-password autocomplete="off" :placeholder="$t('imports.tgPlaceholder')" /></el-form-item>
+          <el-form-item label="Discord" :error="fields.discordBotToken?.[0] ?? ''"><el-input v-model="tokens.discordBotToken" type="password" show-password autocomplete="off" /></el-form-item>
+          <el-form-item label="Hugging Face" :error="fields.huggingfaceToken?.[0] ?? ''"><el-input v-model="tokens.huggingfaceToken" type="password" show-password autocomplete="off" placeholder="hf_…" /></el-form-item>
+        </details>
+        <el-alert v-if="sourceError" type="warning" :closable="false" :title="$t('imports.sourceFailed', { code: sourceError })" />
         <el-form-item :label="$t('imports.label')">
           <el-input v-model="label" maxlength="100" />
         </el-form-item>
@@ -83,7 +91,16 @@
 import { ElMessage, ElMessageBox } from "element-plus";
 import { api } from "@/api/client";
 
-export const blankSource = () => ({ endpoint: "", region: "auto", bucket: "", prefix: "", pathStyle: false, accessKeyId: "", secretAccessKey: "", url: "", username: "", password: "" });
+export const blankTokens = () => ({ telegramBotToken: "", discordBotToken: "", huggingfaceToken: "" });
+
+/** The channel tokens to send, or null when none were given. */
+export function channelTokens(t) {
+  const out = {};
+  for (const k of ["telegramBotToken", "discordBotToken", "huggingfaceToken"]) if (t[k] && t[k].trim()) out[k] = t[k].trim();
+  return Object.keys(out).length ? out : null;
+}
+
+const blankSource = () => ({ endpoint: "", region: "auto", bucket: "", prefix: "", pathStyle: false, accessKeyId: "", secretAccessKey: "", url: "", username: "", password: "" });
 
 /** What the API gets for an S3 or WebDAV import (only that kind's fields). */
 export function sourceBody(kind, src, label) {
@@ -109,7 +126,7 @@ export function importProgress(stats) {
 export default {
   name: "ImportSettings",
   props: { org: { type: String, required: true }, lib: { type: String, required: true } },
-  data: () => ({ kind: "backup", src: blankSource(), sourceError: "", site: "", label: "", backup: null, fileName: "", count: null, fileError: "", fields: {}, busy: false, jobs: [], timer: null }),
+  data: () => ({ kind: "backup", tokens: blankTokens(), src: blankSource(), sourceError: "", site: "", label: "", backup: null, fileName: "", count: null, fileError: "", fields: {}, busy: false, jobs: [], timer: null }),
   computed: {
     hasActive() {
       return this.jobs.some((j) => j.status === "queued" || j.status === "running");
@@ -122,6 +139,7 @@ export default {
     clearTimeout(this.timer);
     this.backup = null;
     this.src = blankSource();
+    this.tokens = blankTokens();
   },
   methods: {
     async load() {
@@ -158,7 +176,9 @@ export default {
       this.busy = true;
       this.fields = {};
       try {
-        await api.libraries.startImport(this.org, this.lib, { source: "host-backup", instanceUrl: this.site.trim(), backup: this.backup, label: this.label.trim() });
+        const channels = channelTokens(this.tokens);
+        await api.libraries.startImport(this.org, this.lib, { source: "host-backup", instanceUrl: this.site.trim(), backup: this.backup, label: this.label.trim(), ...(channels ? { channels } : {}) });
+        this.tokens = blankTokens(); // tokens leave the page once sent
         this.backup = null;
         this.count = null;
         this.fileName = "";
@@ -167,6 +187,7 @@ export default {
         await this.load();
       } catch (e) {
         if (e.code === "validation_failed") this.fields = e.details?.fields ?? {};
+        else if (e.code === "source_check_failed") this.sourceError = e.details?.code ?? "?";
         else ElMessage.error(e.message);
       } finally {
         this.busy = false;
@@ -220,6 +241,8 @@ export default {
 .imports { display: grid; gap: 16px; }
 .form { max-width: 560px; }
 .kinds { margin-bottom: 12px; }
+.tokens { margin: 4px 0 12px; }
+.tokens summary { cursor: pointer; font-size: 13px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .hidden { display: none; }
 .mono { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }

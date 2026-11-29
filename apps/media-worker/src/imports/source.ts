@@ -13,6 +13,8 @@ export interface ImportItem {
   mime: string;
   size: number | null;
   private: boolean;
+  /** Where the old host kept the bytes (PV-64), for when its site doesn't serve them. References only, no tokens. */
+  channel?: { kind: "telegram"; fileId: string } | { kind: "discord"; channelId: string; messageId: string } | { kind: "hf"; repo: string; path: string };
 }
 
 export const MAX_IMPORT_ITEMS = 20_000;
@@ -63,10 +65,25 @@ export function parseImgbedBackup(raw: unknown): { ok: true; items: ImportItem[]
     const name = compatBaseName(typeof m.FileName === "string" && m.FileName ? m.FileName : id);
     const mime = typeof m.FileType === "string" && /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(m.FileType) ? m.FileType.toLowerCase() : "application/octet-stream";
     const size = typeof m.FileSizeBytes === "number" ? m.FileSizeBytes : typeof m.FileSize === "string" || typeof m.FileSize === "number" ? Math.round(Number(m.FileSize) * 1024 * 1024) || null : null;
+    if (m.IsChunked === true) {
+      skipped.push({ item: id, reason: "chunked" });
+      continue;
+    }
     const tags = Array.isArray(m.Tags) ? (m.Tags as unknown[]).filter((t): t is string => typeof t === "string").slice(0, 30) : [];
-    items.push({ ref: id, name, folder: compatFolder(dir), tags, mime, size, private: m.ListType === "Block" });
+    const channel = channelOf(m);
+    items.push({ ref: id, name, folder: compatFolder(dir), tags, mime, size, private: m.ListType === "Block", ...(channel ? { channel } : {}) });
   }
   return { ok: true, items, skipped };
+}
+
+/** A file's channel reference from its backup metadata (the tokens were never in the backup). */
+function channelOf(m: Record<string, unknown>): ImportItem["channel"] | undefined {
+  const str = (k: string) => (typeof m[k] === "string" && m[k] ? (m[k] as string) : null);
+  const ch = String(m.Channel ?? "");
+  if ((ch === "TelegramNew" || ch === "Telegram") && str("TgFileId")) return { kind: "telegram", fileId: str("TgFileId")! };
+  if (ch === "Discord" && str("DiscordChannelId") && str("DiscordMessageId")) return { kind: "discord", channelId: str("DiscordChannelId")!, messageId: str("DiscordMessageId")! };
+  if (ch === "HuggingFace" && str("HfRepo") && str("HfFilePath")) return { kind: "hf", repo: str("HfRepo")!, path: str("HfFilePath")! };
+  return undefined;
 }
 
 /** Where an ImgBed instance serves a file. */

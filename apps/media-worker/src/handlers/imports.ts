@@ -77,12 +77,29 @@ export async function handleCreateImport(ctx: Ctx, request: Request, orgId: stri
 
   const ready = await ready_(ctx, orgId, libraryId);
   if (ready) return ready;
+  // Optional (PV-64): the tokens the old host kept its files with, for files its site no longer serves. They go
+  // straight to storage-worker, which checks them read-only, seals them, and wipes them when the import ends.
+  let sourceId: string | undefined;
+  if (b.channels !== undefined && b.channels !== null) {
+    if (typeof b.channels !== "object" || Array.isArray(b.channels)) return validationError(ctx.requestId, { channels: ["Must be an object of tokens"] });
+    if (!ctx.env.STORAGE_WORKER) return unavailable(ctx);
+    const res = await ctx.env.STORAGE_WORKER.fetch("https://storage.internal/v1/storage/sources", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ orgId, libraryId, createdBy: actorUuid(ctx.actor.subjectId), kind: "channels", ...(b.channels as Record<string, unknown>) }),
+    });
+    const body = (await res.json().catch(() => null)) as { data?: { source: { id: string } }; error?: { details?: { fields?: Record<string, string[]>; code?: string } } } | null;
+    if (res.status === 422) return validationError(ctx.requestId, body?.error?.details?.fields ?? { channels: ["Check the tokens"] });
+    if (res.status === 409) return errorResponse("source_check_failed", "A token was refused", 409, ctx.requestId, { code: body?.error?.details?.code ?? "Unknown" });
+    if (!res.ok || !body?.data) return unavailable(ctx);
+    sourceId = body.data.source.id;
+  }
   const manifestKey = `org/${orgId}/imports/${crypto.randomUUID()}/manifest.json`;
   await ctx.env.MEDIA_BUCKET!.put(manifestKey, JSON.stringify(parsed.items), { httpMetadata: { contentType: "application/json" } });
   const stats: ImportStats = { total: parsed.items.length + parsed.skipped.length, imported: 0, deduplicated: 0, skipped: parsed.skipped.length, failed: 0, failures: parsed.skipped.slice(0, 100) };
   const job = await ctx.repo.createImportJob({ orgId, libraryId, source: "imgbed-export", sourceRef: origin!, label, stats, manifestKey, createdBy: actorUuid(ctx.actor.subjectId), at: ctx.now() });
   if (!job.ok) return unavailable(ctx);
-  return launch(ctx, orgId, libraryId, job.value, { kind: "imgbed", origin: origin!, manifestKey });
+  return launch(ctx, orgId, libraryId, job.value, { kind: "imgbed", origin: origin!, manifestKey, ...(sourceId ? { sourceId } : {}) });
 }
 
 /** Authorised, a person, bound, and no import already running; or the response that says why not. */
