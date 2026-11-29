@@ -71,6 +71,7 @@ import {
   parseCollectionPublicId,
   parseCommentPublicId,
   parseApiKeyPublicId,
+  orgPublicId,
 } from "./ids.js";
 import { LIBRARY_KEY_SUBJECT } from "@saas/contracts/library-keys";
 import type { ApiKeyRole } from "@saas/db/media";
@@ -196,7 +197,12 @@ function resolveActor(request: Request): ActorContext | null {
 export interface RouteDeps {
   /** Override the clock (tests). */
   now?: () => Date;
+  /** A library key already resolved by this request (the /v1/media/api re-route); never set from outside. */
+  keyActor?: ActorContext;
 }
+
+/** Short public paths (PV-57): /v1/media/api/libraries/{lib}/… is the key's org's /v1/organizations/{org}/libraries/{lib}/…. */
+const KEY_API_PREFIX = "/v1/media/api/libraries/";
 
 export async function route(request: Request, env: Env, deps?: RouteDeps): Promise<Response> {
   const url = new URL(request.url);
@@ -264,8 +270,12 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
   let m0: RegExpMatchArray | null;
   try {
     if (actor.subjectType === LIBRARY_KEY_SUBJECT) {
-      const k = await keyActor(ctx, actor.subjectId);
+      const k = deps?.keyActor ?? (await keyActor(ctx, actor.subjectId));
       if (!k) return errorResponse("unauthenticated", "Authentication required", 401, requestId);
+      if (path.startsWith(KEY_API_PREFIX)) {
+        const target = new URL(`/v1/organizations/${orgPublicId(k.key!.orgId)}/libraries/${path.slice(KEY_API_PREFIX.length)}${url.search}`, url);
+        return await route(new Request(target.toString(), request), env, { ...deps, keyActor: k });
+      }
       const davPath = path === DAV_PREFIX || path.startsWith(`${DAV_PREFIX}/`);
       if (path !== COMPAT_UPLOAD && !davPath && !keyMayUse(path, method, k.key!)) return nf();
       ctx.actor = k;

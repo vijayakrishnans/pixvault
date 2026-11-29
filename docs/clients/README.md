@@ -56,3 +56,11 @@ trash), `MKCOL`, `MOVE` and `COPY` (files). Not offered: locks (`LOCK`/`UNLOCK`)
 rclone config create pixvault webdav url=https://API_HOST/dav/ vendor=other user=me pass="$(rclone obscure "$PIXVAULT_KEY")"
 rclone ls pixvault:
 ```
+
+## The full API
+
+Everything a key can do, with request and response schemas: `https://API_HOST/api/v1/openapi.json` (OpenAPI 3.1).
+Paths are short: `/api/v1/libraries/{libraryId}/files`, `/api/v1/libraries/{libraryId}/uploads`, … (the key's own
+library). Large files use upload sessions: create with the size and SHA-256, `PUT` each part, then commit; a file
+the library already has is created at once without sending bytes. `tests/media-worker/src/contract.test.ts` calls
+every operation and checks the answers against the document.

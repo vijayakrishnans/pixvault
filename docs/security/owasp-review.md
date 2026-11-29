@@ -227,6 +227,11 @@ Each PR says which of these it touches and what it did:
 ### Idempotency replays (PV-56): how the checklist was met
 - **A01/A04 (G103):** the edge's replay cache came from the baseline keyed on org + route + Idempotency-Key and was consulted before the login check, so whoever knew or guessed a key used in the last 24 h could read the saved response (a new API key's secret included). Replays are now filed under a SHA-256 of the caller's bearer credential as well (prefix `idem:v2`, so nothing from v1 replays), and a request without a credential is never looked up or stored. The same caller's retry still replays. Upstream Cirrus keys on the resolved person instead; Pixvault's session tokens don't rotate mid-retry, so the credential is enough.
 
+### Public API paths (PV-57): how the checklist was met
+- **A01:** `/api/v1/libraries/{lib}/…` accepts only library keys (a session bearer gets 401); media-worker maps it onto the key's own org and the existing routes, where the key allow-list, cap and maker's role apply as before; another library is 404.
+- **A05:** the OpenAPI document is public and static (no data), served with a 1-hour cache.
+- **A04/A08:** contract tests call every documented operation, so the document can't promise less checking than the service does.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

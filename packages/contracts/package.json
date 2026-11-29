@@ -25,7 +25,8 @@
     "./integrations": "./src/integrations.ts",
     "./idempotency": "./src/idempotency.ts",
     "./media": "./src/media.ts",
-    "./library-keys": "./src/library-keys.ts"
+    "./library-keys": "./src/library-keys.ts",
+    "./openapi": "./src/openapi.ts"
   },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",

@@ -242,6 +242,33 @@ describe("api-edge media facade", () => {
     expect(get.status).toBe(405);
   });
 
+  it("/api/v1 (PV-57): the OpenAPI document is public; library paths take only a key and go on as its hash", async () => {
+    const id = identity();
+    const media = fetcher(() => Response.json({ data: {} }));
+    const env = { IDENTITY_WORKER: id.fetcher, MEDIA_WORKER: media.fetcher, ENVIRONMENT: "test" };
+    const docRes = await handleMediaRoute(new Request("https://edge/api/v1/openapi.json"), env, "r1", "/api/v1/openapi.json");
+    expect(docRes.status).toBe(200);
+    const doc = (await docRes.json()) as { openapi: string; paths: Record<string, unknown> };
+    expect(doc.openapi).toBe("3.1.0");
+    expect(Object.keys(doc.paths)).toContain("/libraries/{libraryId}/files");
+    expect(media.calls).toHaveLength(0);
+
+    const lib = `lib_${"4".repeat(32)}`;
+    const key = "pvk_" + "C".repeat(43);
+    const path = `/api/v1/libraries/${lib}/files`;
+    const ok = await handleMediaRoute(new Request(`https://edge${path}?folder=%2Fa`, { headers: { authorization: `Bearer ${key}` } }), env, "r2", path);
+    expect(ok.status).toBe(200);
+    expect(media.calls[0]!.url).toBe(`https://media.internal/v1/media/api/libraries/${lib}/files?folder=%2Fa`);
+    const h = new Headers(media.calls[0]!.init.headers);
+    expect(h.get("x-actor-subject-type")).toBe("library_key");
+    expect(h.get("x-actor-subject-id")).toBe(await libraryKeyHash(key));
+    expect(id.calls).toHaveLength(0);
+    const session = await handleMediaRoute(new Request(`https://edge${path}`, { headers: { authorization: "Bearer sps_ses_test" } }), env, "r3", path);
+    expect(session.status).toBe(401);
+    expect(isMediaRoute("/api/v1/libraries/not-a-lib/files")).toBe(false);
+    expect(isMediaRoute("/api/v1/upload")).toBe(true);
+  });
+
   it("streams a part's raw bytes through to media-worker", async () => {
     const media = fetcher(() => Response.json({ data: {}, meta: { requestId: "r", cursor: null } }));
     const path = `/v1/organizations/${ORG}/libraries/${LIB}/uploads/ups_1/parts/1`;
