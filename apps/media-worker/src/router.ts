@@ -70,12 +70,18 @@ import {
   parseUploadLinkPublicId,
   parseCollectionPublicId,
   parseCommentPublicId,
+  parseApiKeyPublicId,
 } from "./ids.js";
+import { LIBRARY_KEY_SUBJECT } from "@saas/contracts/library-keys";
+import type { ApiKeyRole } from "@saas/db/media";
+import { handleCreateApiKey, handleListApiKeys, handleRevokeApiKey, keyActor } from "./handlers/apikeys.js";
 
 export interface ActorContext {
   subjectId: string;
   subjectType: string;
   email: string;
+  /** Set when the request came with a library API key (PV9): the actor is the key's maker, capped at `role`. */
+  key?: { id: string; orgId: string; libraryId: string; role: ApiKeyRole };
 }
 
 const REQUEST_ID_RE = /^[\w-]{1,128}$/;
@@ -114,6 +120,8 @@ const COLLECTION_RE = new RegExp(`${LIB}\\/collections\\/([^/]+)$`);
 const COLLECTION_ITEMS_RE = new RegExp(`${LIB}\\/collections\\/([^/]+)\\/items$`);
 const UPLOAD_LINKS_RE = new RegExp(`${LIB}\\/upload-links$`);
 const UPLOAD_LINK_RE = new RegExp(`${LIB}\\/upload-links\\/([^/]+)$`);
+const API_KEYS_RE = new RegExp(`${LIB}\\/api-keys$`);
+const API_KEY_RE = new RegExp(`${LIB}\\/api-keys\\/([^/]+)$`);
 const UPLOAD_LINK_OPEN = "/v1/media/upload-links/open";
 const UPLOAD_LINK_UPLOAD = "/v1/media/upload-links/upload";
 const SHARE_OPEN = "/v1/media/shares/open";
@@ -137,6 +145,24 @@ const ADMIN_CASE_RE = /^\/v1\/media\/admin\/abuse-cases\/([^/]+)\/(takedown|dism
 const ADMIN_FILE_RE = /^\/v1\/media\/admin\/organizations\/([^/]+)\/libraries\/([^/]+)\/files\/([^/]+)\/(takedown|reinstate)$/;
 const ADMIN_ORG_RE = /^\/v1\/media\/admin\/organizations\/([^/]+)\/(suspend|unsuspend)$/;
 const ADMIN_FAILURES = "/v1/media/admin/pipeline-failures";
+
+/**
+ * What a library API key may reach (PV9): its own library's files, folders, uploads, collections, comments and share
+ * links, and reading the library. Never members, invitations, storage, upload links, keys, the live socket or
+ * anything org-wide. Within these, the key's cap and its maker's role still decide (access.ts).
+ */
+const KEY_ROUTES: readonly RegExp[] = [
+  UPLOADS_RE, UPLOAD_RE, UPLOAD_PART_RE, UPLOAD_COMMIT_RE, FILES_RE, FILES_BATCH_RE, FOLDERS_RE, FOLDERS_MOVE_RE, FOLDERS_TRASH_RE,
+  TAGS_RE, COLLECTIONS_RE, COLLECTION_RE, COLLECTION_ITEMS_RE, SHARE_LINKS_RE, SHARE_LINK_RE, ACTIVITY_RE, FILE_COMMENTS_RE,
+  FILE_COMMENT_RE, FILE_RE, FILE_CONTENT_RE, FILE_RESTORE_RE, FILE_SIGNED_URL_RE, FILE_VERSIONS_RE, FILE_VERSION_RESTORE_RE,
+];
+
+export function keyMayUse(path: string, method: string, key: NonNullable<ActorContext["key"]>): boolean {
+  const lm = path.match(new RegExp(LIB));
+  if (!lm || parseOrgPublicId(lm[1]!) !== key.orgId || parseLibraryPublicId(lm[2]!) !== key.libraryId) return false;
+  if (LIBRARY_RE.test(path)) return method === "GET";
+  return KEY_ROUTES.some((re) => re.test(path));
+}
 
 /** Every route media-worker serves, for the edge's matcher and the tests. */
 export const MEDIA_ROUTE_PATTERNS = [
@@ -228,7 +254,27 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
   };
 
   const nf = () => errorResponse("not_found", "Not found", 404, requestId);
+  let m0: RegExpMatchArray | null;
   try {
+    if (actor.subjectType === LIBRARY_KEY_SUBJECT) {
+      const k = await keyActor(ctx, actor.subjectId);
+      if (!k) return errorResponse("unauthenticated", "Authentication required", 401, requestId);
+      if (!keyMayUse(path, method, k.key!)) return nf();
+      ctx.actor = k;
+    }
+    if ((m0 = path.match(API_KEYS_RE)) || (m0 = path.match(API_KEY_RE))) {
+      const orgId = parseOrgPublicId(m0[1]!);
+      const libId = parseLibraryPublicId(m0[2]!);
+      if (!orgId || !libId) return nf();
+      if (m0[3] === undefined) {
+        if (method === "GET") return await handleListApiKeys(ctx, orgId, libId);
+        if (method === "POST") return await handleCreateApiKey(ctx, request, orgId, libId);
+        return methodNotAllowed(requestId);
+      }
+      const keyId = parseApiKeyPublicId(m0[3]);
+      if (!keyId) return nf();
+      return method === "DELETE" ? await handleRevokeApiKey(ctx, orgId, libId, keyId) : methodNotAllowed(requestId);
+    }
     if (path === GUEST_LIBRARIES) {
       return method === "GET" ? await handleListGuestLibraries(ctx) : methodNotAllowed(requestId);
     }

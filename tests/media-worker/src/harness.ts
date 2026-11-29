@@ -66,6 +66,8 @@ export const pub = (prefix: string, uuid: string) => `${prefix}_${uuidToHex(uuid
 export interface User {
   id: string; // usr_<hex>, as the edge forwards it
   email: string;
+  /** The forwarded subject type; "library_key" with id = the key's hash for a library API key (PV9). */
+  type?: string;
 }
 
 export class World {
@@ -256,7 +258,7 @@ export class World {
 
   /** Send raw bytes (an upload part). */
   async put(user: User, path: string, bytes: Uint8Array): Promise<{ status: number; json: any }> {
-    const headers = new Headers({ "x-request-id": "req_test", "x-actor-subject-id": user.id, "x-actor-subject-type": "user", "x-actor-email": user.email });
+    const headers = new Headers({ "x-request-id": "req_test", "x-actor-subject-id": user.id, "x-actor-subject-type": user.type ?? "user", "x-actor-email": user.email });
     const res = await route(new Request(`https://media.internal${path}`, { method: "PUT", headers, body: bytes }), this.env, { now: () => this.now });
     const text = await res.text();
     return { status: res.status, json: text ? JSON.parse(text) : null };
@@ -264,7 +266,7 @@ export class World {
 
   /** GET raw bytes (file content). */
   async bytes(user: User, path: string): Promise<{ status: number; bytes: Uint8Array; headers: Headers }> {
-    const headers = new Headers({ "x-request-id": "req_test", "x-actor-subject-id": user.id, "x-actor-subject-type": "user", "x-actor-email": user.email });
+    const headers = new Headers({ "x-request-id": "req_test", "x-actor-subject-id": user.id, "x-actor-subject-type": user.type ?? "user", "x-actor-email": user.email });
     const res = await route(new Request(`https://media.internal${path}`, { headers }), this.env, { now: () => this.now });
     return { status: res.status, bytes: new Uint8Array(await res.arrayBuffer()), headers: res.headers };
   }
@@ -283,7 +285,7 @@ export class World {
     const headers = new Headers({ "content-type": "application/json", "x-request-id": "req_test" });
     if (user) {
       headers.set("x-actor-subject-id", user.id);
-      headers.set("x-actor-subject-type", "user");
+      headers.set("x-actor-subject-type", user.type ?? "user");
       headers.set("x-actor-email", user.email);
     }
     const req = new Request(`https://media.internal${path}`, {

@@ -1,5 +1,8 @@
 export type {
   StorageBackendInput,
+  ApiKey,
+  ApiKeyInput,
+  ApiKeyRole,
   UploadLink,
   UploadLinkInput,
   UploadLinkLimits,

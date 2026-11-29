@@ -188,6 +188,12 @@ Each PR says which of these it touches and what it did:
 - **A02/A07 secrets in the browser:** the secret is a password field with autocomplete off; keys travel only in request bodies (a client test checks no URL carries them); the form is cleared once the keys are used and when the tab closes; nothing is written to local or session storage (stage check).
 - **A10:** endpoint refusals from storage-worker show under the field; the app never contacts the bucket itself.
 
+### Library API keys (PV-49): how the checklist was met
+- **A01 access control:** a key belongs to one library and acts as its maker, capped at viewer, uploader or editor; every request is decided as the maker by policy-worker and then by the cap, so the key can't exceed either, and dies with the maker's access. Keys reach only the library's file, folder, upload, collection, comment and share routes; members, storage, links, keys and org-wide routes answer 404, as does any other library.
+- **A02/A07 secrets:** `pvk_` plus 256 random bits, shown once in a `no-store` response; only a salted SHA-256 is stored, with a 12-character prefix for display. api-edge forwards only the hash; the key never reaches media-worker, logs or the identity service. Malformed `pvk_` bearers are refused at the edge.
+- **A04 limits:** at most 25 active keys per library; optional expiry up to 365 days; the edge's per-bearer rate limit applies to each key.
+- **A09 logging:** creating and revoking a key are audited with its id and prefix (never the secret); `last_used_at` is kept (written at most every 5 minutes).
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

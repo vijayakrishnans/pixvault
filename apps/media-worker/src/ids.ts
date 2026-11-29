@@ -44,3 +44,6 @@ export const shareLinkPublicId = pub("shl");
 export const parseShareLinkPublicId = parse("shl");
 export const filePublicId = pub("fil");
 export const parseFilePublicId = parse("fil");
+/** Library API keys (PV9): `key_<32 hex>`. */
+export const apiKeyPublicId = pub("key");
+export const parseApiKeyPublicId = parse("key");

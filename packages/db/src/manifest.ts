@@ -264,5 +264,14 @@ export const manifest: MigrationManifest = {
       description:
         "BYO storage (PV7): path style and the last check's error code on media_storage_backends",
     },
+    {
+      id: "290_media_api_keys",
+      context: "media",
+      path: "290_media_api_keys/up.sql",
+      checksum:
+        "6555100100a70aac04eeff3b9396ed9201f28190faaa2a2501a9e1eb826647b0",
+      description:
+        "Library API keys (PV9): hashed, library-scoped keys with a role cap",
+    },
   ],
 };
