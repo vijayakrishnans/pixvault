@@ -140,6 +140,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-52 `/upload` (ImgBed contract): api-edge `handleCompatUpload` (authCode → bearer, stripped) → media-worker `/v1/media/compat/upload` (`handlers/compat.ts`, reuses create/part/commit); configs in `docs/clients`, replayed by `compat.test.ts`.
 - PV-53 Developer tab: `components/DeveloperSettings.vue`, `utils/clientConfigs.js` (kept equal to docs/clients by `developer.test.mjs`).
 - PV-54 WebDAV: api-edge `dav-facade.ts` (Basic, key in password, x-dav-destination) → media-worker `/v1/media/dav/*` (`handlers/dav.ts`, composes files/browse/uploads handlers). Litmus-style `dav.test.ts`.
+- PV-55: api-edge index lets OPTIONS /dav without Origin past handlePreflight (stage caught it: 204 without DAV header).
 
 ## Open risks and deferred items
 

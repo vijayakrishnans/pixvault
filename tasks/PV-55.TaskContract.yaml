@@ -1,0 +1,21 @@
+# PV-55: PV9 fix, WebDAV OPTIONS past the CORS preflight. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-55
+spec:
+  goal: "A WebDAV client's OPTIONS (no Origin header) reaches /dav and gets DAV: 1 and Allow, instead of being answered as a CORS preflight; browser preflights keep their CORS handling."
+  affects:
+    - default/pixvault/api-edge
+    - default/pixvault/api-edge-tests
+    - apps/api-edge/**
+    - tests/api-edge/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "OPTIONS /dav/ without Origin answers 200 with DAV: 1 through the worker's front door (test)"
+    - "a browser preflight to /dav/ still gets the CORS answer (test)"
+    - "stage answers DAV: 1 to OPTIONS /dav/ (deployed stage check)"
+  gates: []

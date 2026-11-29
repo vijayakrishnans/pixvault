@@ -222,6 +222,7 @@ Each PR says which of these it touches and what it did:
 - **A03:** names in PROPFIND are XML-escaped (the ImgBed original wasn't); paths are decoded once and `.`/`..` segments, encoded slashes and control characters are refused; Destination must be this host's `/dav/`.
 - **A04 "rate-limited":** the key's per-bearer rate limit (upload budget) applies to every WebDAV request; PUT is capped at 50 MB; listings at 1,000 entries; `Depth: infinity` refused.
 - **Data safety:** DELETE moves to trash; nothing over WebDAV purges.
+- **PV-55:** only an OPTIONS without an Origin header on `/dav` skips the CORS preflight path; it answers capabilities only (no auth, no data). Browser preflights are unchanged.
 
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**

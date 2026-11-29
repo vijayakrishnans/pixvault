@@ -79,3 +79,16 @@ describe("api-edge WebDAV", () => {
     expect(m.calls).toHaveLength(0);
   });
 });
+
+describe("the worker's front door for WebDAV", () => {
+  it("a client's OPTIONS (no Origin) reaches WebDAV; a browser preflight still gets CORS", async () => {
+    const { default: worker } = await import("@api-edge/index");
+    const env = { ENVIRONMENT: "test", CORS_ALLOWED_ORIGINS: "https://app.example" } as never;
+    const probe = await worker.fetch(new Request("https://edge/dav/", { method: "OPTIONS" }), env);
+    expect(probe.status).toBe(200);
+    expect(probe.headers.get("dav")).toBe("1");
+    const pre = await worker.fetch(new Request("https://edge/dav/", { method: "OPTIONS", headers: { origin: "https://app.example", "access-control-request-method": "PROPFIND" } }), env);
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get("dav")).toBeNull();
+  });
+});
