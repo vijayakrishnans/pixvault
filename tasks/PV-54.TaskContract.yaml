@@ -1,0 +1,30 @@
+# PV-54: PV9, WebDAV. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-54
+spec:
+  goal: "WebDAV for a library at /dav/ on the API host: Basic auth whose password is a library API key (acting as its maker within its cap), class 1 subset (OPTIONS, PROPFIND 0/1, GET, HEAD, PUT up to 50 MB, DELETE to trash, MKCOL, MOVE, COPY of files) through the app's own handlers, escaped XML, HTTPS only, with the connection details in the Developer tab and docs."
+  affects:
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/media-web
+    - default/pixvault/media-worker-tests
+    - default/pixvault/api-edge-tests
+    - default/pixvault/media-web-tests
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - apps/media-web/**
+    - tests/media-worker/**
+    - tests/api-edge/**
+    - docs/clients/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "a litmus-style suite passes for the supported subset: options, propfind depths, mkcol rules, put/get/head/replace, copy/move with overwrite, delete to trash, encoded and escaped names (test)"
+    - "the key's cap holds over WebDAV: viewers read, uploaders add, only editors move and delete (test)"
+    - "the edge challenges without a key, forwards only its hash, and refuses destinations on other hosts (test)"
+    - "a WebDAV client mounts the stage library, lists, uploads and downloads (deployed stage check)"
+  gates: []

@@ -479,6 +479,14 @@
     "onceOnly": "Copy it now: it won't be shown again. Anyone with it can use this library as you, within its role.",
     "done": "Done",
     "copied": "Copied",
-    "copyFailed": "Couldn't copy; select the text and copy it"
+    "copyFailed": "Couldn't copy; select the text and copy it",
+    "webdav": "WebDAV",
+    "webdavIntro": "Mount this library as a drive in a file manager or sync app (Windows, Linux, iOS and Android WebDAV apps, rclone, Cyberduck).",
+    "webdavUrl": "Address",
+    "webdavUser": "User name",
+    "webdavUserHint": "Anything, for example your email",
+    "webdavPassword": "Password",
+    "webdavPasswordHint": "A key for this library (create one above). Its role decides what the drive can do.",
+    "webdavNote": "Deleting moves files to the library's trash. Files up to 50 MB per upload over WebDAV. macOS Finder mounts it read-only (it needs locks, which aren't offered)."
   }
 }

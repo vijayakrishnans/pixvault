@@ -15,7 +15,7 @@ Status words:
 - **Partial**: some of it shipped.
 - **Known issue**: a defect or weakness accepted for now.
 
-_Last updated: 2026-11-29, PV-53._
+_Last updated: 2026-11-29, PV-54._
 
 ## Blocked
 
@@ -145,6 +145,8 @@ _Last updated: 2026-11-29, PV-53._
 | G110 | **Client configs are replayed, not run in the real apps** | ShareX, PicGo and uPic aren't installable on the build machine, so `compat.test.ts` replays each config's URL, headers, form field and result path. uPic's result-path syntax is taken from its docs, unverified in the app. | Every config field the server sees or answers is tested; stage was checked with curl. | Someone tries each app once (a user check) |
 | G111 | **The key may travel in the query string** | `?authCode=pvk_…` is accepted because ImgBed's clients send it there; query strings land in shell history and proxy logs. | The edge strips it before forwarding and hashes it; the docs recommend the Authorization header; keys are revocable and library-scoped. | — (compatibility) |
 | G112 | **A private file's link from `/upload` lasts 7 days** | Clients paste `src` into documents; for a private file it is a signed link that stops working after 7 days. | The longest signed link the product issues; public files (when sharing is on) get a permanent link. | Public sharing in prod (W-5, W-6) |
+| G113 | **WebDAV lives on the API host, signed in with library keys, not a dav-worker with app passwords** | Differently from design §2.4: `/dav/` on api-edge, handled by media-worker; the password is a library API key; `media_dav_credentials` stays unused. Each mount is one library. | One credential kind, with caps, expiry, revocation and the Developer tab already built and tested; no new worker to deploy. | Revisit if per-user, multi-library mounts are wanted (`dav.<domain>` with the domain, W-6) |
+| G114 | **WebDAV: no locks, no PROPPATCH, no folder copies, 50 MB per PUT** | macOS Finder mounts read-only (it needs LOCK); clients that set properties get 405; copying a folder gets 403; bigger files must use the app or `/v1`. PROPFIND lists at most 1,000 entries per folder and refuses `Depth: infinity`. | Class 1 subset covering file managers, rclone and sync apps; a Worker buffers each PUT to hash it. | Locks (class 2) if Finder write support is asked for |
 
 ## Closed
 

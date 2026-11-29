@@ -75,6 +75,7 @@ import {
 import { LIBRARY_KEY_SUBJECT } from "@saas/contracts/library-keys";
 import type { ApiKeyRole } from "@saas/db/media";
 import { handleCompatUpload } from "./handlers/compat.js";
+import { handleDav } from "./handlers/dav.js";
 import { handleListNotifications, handleReadNotifications } from "./handlers/notifications.js";
 import { handleCreateApiKey, handleListApiKeys, handleRevokeApiKey, keyActor } from "./handlers/apikeys.js";
 
@@ -142,6 +143,7 @@ const MEDIA_USAGE_RE = /^\/v1\/organizations\/([^/]+)\/media-usage$/;
 const GUEST_LIBRARIES = "/v1/media/libraries";
 const NOTIFICATIONS = "/v1/media/notifications";
 const COMPAT_UPLOAD = "/v1/media/compat/upload";
+const DAV_PREFIX = "/v1/media/dav";
 const NOTIFICATIONS_READ = "/v1/media/notifications/read";
 const ACCEPT_INVITATIONS = "/v1/media/invitations/accept";
 const ABUSE_INTAKE = "/v1/media/abuse-reports";
@@ -264,9 +266,11 @@ export async function route(request: Request, env: Env, deps?: RouteDeps): Promi
     if (actor.subjectType === LIBRARY_KEY_SUBJECT) {
       const k = await keyActor(ctx, actor.subjectId);
       if (!k) return errorResponse("unauthenticated", "Authentication required", 401, requestId);
-      if (path !== COMPAT_UPLOAD && !keyMayUse(path, method, k.key!)) return nf();
+      const davPath = path === DAV_PREFIX || path.startsWith(`${DAV_PREFIX}/`);
+      if (path !== COMPAT_UPLOAD && !davPath && !keyMayUse(path, method, k.key!)) return nf();
       ctx.actor = k;
     }
+    if (path === DAV_PREFIX || path.startsWith(`${DAV_PREFIX}/`)) return await handleDav(ctx, request, path.slice(DAV_PREFIX.length));
     if (path === COMPAT_UPLOAD) return method === "POST" ? await handleCompatUpload(ctx, request, url) : methodNotAllowed(requestId);
     if ((m0 = path.match(API_KEYS_RE)) || (m0 = path.match(API_KEY_RE))) {
       const orgId = parseOrgPublicId(m0[1]!);
