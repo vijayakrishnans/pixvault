@@ -70,6 +70,22 @@
       </el-tabs>
     </div>
 
+    <div class="pv-card" data-test="webdav">
+      <div class="head">
+        <h3>{{ $t("developer.webdav") }}</h3>
+        <span class="pv-muted small">{{ $t("developer.webdavIntro") }}</span>
+      </div>
+      <dl class="dav">
+        <dt>{{ $t("developer.webdavUrl") }}</dt>
+        <dd><code data-test="webdav-url">{{ apiBase }}/dav/</code> <el-button size="small" link @click="copy(`${apiBase}/dav/`)">{{ $t("developer.copy") }}</el-button></dd>
+        <dt>{{ $t("developer.webdavUser") }}</dt>
+        <dd>{{ $t("developer.webdavUserHint") }}</dd>
+        <dt>{{ $t("developer.webdavPassword") }}</dt>
+        <dd>{{ $t("developer.webdavPasswordHint") }}</dd>
+      </dl>
+      <p class="pv-muted small">{{ $t("developer.webdavNote") }}</p>
+    </div>
+
     <el-dialog v-model="shown" :title="$t('developer.newKey')" width="520px" :close-on-click-modal="false" data-test="key-secret-dialog" @closed="secret = ''">
       <el-alert type="warning" :closable="false" :title="$t('developer.onceOnly')" />
       <pre class="config secret" data-test="key-secret">{{ secret }}</pre>
@@ -171,4 +187,8 @@ export default {
 .secret { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; margin-top: 12px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .small { font-size: 12px; }
+.dav { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 8px; }
+.dav dt { font-weight: 600; }
+.dav dd { margin: 0; overflow-wrap: anywhere; }
+.dav code { font-family: ui-monospace, monospace; font-size: 12px; }
 </style>

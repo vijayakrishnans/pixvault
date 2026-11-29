@@ -39,3 +39,20 @@ member who made the key.
 
 Every config here is exercised by `tests/media-worker/src/compat.test.ts`, which uploads with each one's own field
 name, headers and result path.
+
+## WebDAV
+
+Mount a library as a drive at `https://API_HOST/dav/`:
+
+- **User name:** anything (your email, say).
+- **Password:** a library API key (`pvk_…`). Its role decides what the drive can do: viewer reads, uploader adds
+  files, editor also renames, moves and deletes.
+
+Supported: `OPTIONS`, `PROPFIND` (Depth 0 or 1), `GET`, `HEAD`, `PUT` (up to 50 MB), `DELETE` (to the library's
+trash), `MKCOL`, `MOVE` and `COPY` (files). Not offered: locks (`LOCK`/`UNLOCK`), so macOS Finder mounts read-only;
+`PROPPATCH`; folder copies; `Depth: infinity`. HTTPS only.
+
+```sh
+rclone config create pixvault webdav url=https://API_HOST/dav/ vendor=other user=me pass="$(rclone obscure "$PIXVAULT_KEY")"
+rclone ls pixvault:
+```

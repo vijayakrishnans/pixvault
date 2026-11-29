@@ -7,6 +7,7 @@ import { isAuthRoute, handleAuthRoute } from "./auth-facade";
 import { isOrgRoute, handleOrgRoute } from "./org-facade";
 import { isProjectRoute, handleProjectRoute } from "./project-facade";
 import { isMediaRoute, handleMediaRoute } from "./media-facade";
+import { isDavRoute, handleDavRoute } from "./dav-facade";
 import { applySecurityHeaders } from "./security-headers";
 import { isAuditRoute, handleAuditRoute } from "./audit-facade";
 import { isConfigRoute, handleConfigRoute } from "./config-facade";
@@ -70,6 +71,8 @@ export default {
       response = await handleMeteringRoute(request, env, requestId, url.pathname);
     } else if (isBillingRoute(url.pathname)) {
       response = await handleBillingRoute(request, env, requestId, url.pathname);
+    } else if (isDavRoute(url.pathname)) {
+      response = await handleDavRoute(request, env, requestId);
     } else if (isMediaRoute(url.pathname)) {
       response = await handleMediaRoute(request, env, requestId, url.pathname);
     } else if (isProjectRoute(url.pathname)) {

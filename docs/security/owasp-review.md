@@ -216,6 +216,13 @@ Each PR says which of these it touches and what it did:
 - **A02/A07 secrets in the browser:** the secret appears once in a dialog that clears it on close; it's never written to local or session storage, a URL, or the configs (which keep a placeholder; a test checks no config holds a key-shaped string).
 - **A03:** labels and configs are rendered as text.
 
+### WebDAV (PV-54): how the checklist was met (the "Ahead" items for WebDAV)
+- **A01:** the password is a library API key: one library, its maker's access, its cap. Every operation runs through the app's handlers, so viewers read, uploaders add and only editors move or delete; anything not allowed is 404 (no hint).
+- **A02/A07 "app passwords hashed, limited per user and revocable; Basic only over HTTPS":** keys are stored as salted hashes, at most 25 per library, with expiry and revocation in the Developer tab; the edge refuses plain HTTP and forwards only the hash; 401 carries a Basic challenge and nothing else.
+- **A03:** names in PROPFIND are XML-escaped (the ImgBed original wasn't); paths are decoded once and `.`/`..` segments, encoded slashes and control characters are refused; Destination must be this host's `/dav/`.
+- **A04 "rate-limited":** the key's per-bearer rate limit (upload budget) applies to every WebDAV request; PUT is capped at 50 MB; listings at 1,000 entries; `Depth: infinity` refused.
+- **Data safety:** DELETE moves to trash; nothing over WebDAV purges.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;
@@ -228,7 +235,3 @@ Each PR says which of these it touches and what it did:
   - verify ownership before routing;
   - guard against dangling-DNS takeover when a domain is removed;
   - user content stays sandboxed per A02.
-- **WebDAV (PV9):**
-  - app passwords hashed, limited per user and revocable;
-  - Basic auth only over HTTPS;
-  - rate-limited.

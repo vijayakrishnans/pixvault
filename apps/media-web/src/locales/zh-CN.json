@@ -479,6 +479,14 @@
     "onceOnly": "请立即复制：它不会再次显示。持有它的人可以在其角色范围内以你的身份使用此库。",
     "done": "完成",
     "copied": "已复制",
-    "copyFailed": "无法复制，请选中文本后手动复制"
+    "copyFailed": "无法复制，请选中文本后手动复制",
+    "webdav": "WebDAV",
+    "webdavIntro": "在文件管理器或同步应用中将此库挂载为驱动器（Windows、Linux、iOS 和 Android 的 WebDAV 应用、rclone、Cyberduck）。",
+    "webdavUrl": "地址",
+    "webdavUser": "用户名",
+    "webdavUserHint": "任意，例如你的邮箱",
+    "webdavPassword": "密码",
+    "webdavPasswordHint": "此库的密钥（在上方创建）。其角色决定驱动器能做什么。",
+    "webdavNote": "删除会把文件移到库的回收站。通过 WebDAV 每次上传最大 50 MB。macOS 访达以只读方式挂载（它需要锁，而此处不提供）。"
   }
 }
