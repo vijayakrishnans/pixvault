@@ -152,6 +152,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-64: storage-worker `channels.ts` (kind channels, /v1/storage/sources/channel-get; migration 330 rebuilt media_import_sources for the kind CHECK); imgbed get() falls back to the channel. PV10 ✅ 2026-11-29. Next PV11.
 - PV-65: `MEDIA_PLAN_LIMITS`/`MEDIA_ENTITLEMENTS` (contracts) + billing catalog media entitlements; media-worker `limits.ts` resolveMediaLimits (override > entitlement > plan > free); BYO gate 402 plan_required; Usage page /o/:org/usage.
 - PV-66: `views/InfoPage.vue` for /help /terms /privacy (locale `pages.*`), public routes, linked from Login and AppShell.
+- PV-67: media-web `/admin` (views/Admin.vue, api.admin.*); media-worker admin reprocess route (`…/files/{fil}/reprocess` under /v1/media/admin).
 
 ## Open risks and deferred items
 

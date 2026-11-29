@@ -140,6 +140,29 @@ describe("file pipeline", () => {
     expect((await w.call(owner, "POST", `${base}/files/${f.id}/reprocess`)).status).toBe(409); // not held any more
   });
 
+  it("a platform operator replays a failed run from the failures list without being a member (PV-67)", async () => {
+    const f = await upload("op.jpg", jpegWithGps(), "image/jpeg", { visibility: "private" });
+    const realGet = w.bucket.get.bind(w.bucket);
+    w.bucket.get = async () => {
+      throw new Error("R2 unavailable");
+    };
+    expect(await w.runPipelines()).toEqual(["failed"]);
+    w.bucket.get = realGet;
+    const operator = w.newUser("operator");
+    const admin = (m: string, p: string) => w.call(operator, m, p);
+    const path = `/v1/media/admin/organizations/${A.pub}/libraries/${base.split("/").pop()}/files/${f.id}/reprocess`;
+    expect((await admin("POST", path)).status).toBe(404); // not an operator yet
+    w.db.prepare(`INSERT INTO platform_media_operators (subject_id) VALUES (?)`).run(operator.id);
+    const listed = (await admin("GET", "/v1/media/admin/pipeline-failures")).json.data.failures;
+    expect(listed).toEqual([expect.objectContaining({ fileId: f.id, step: "strip" })]);
+    const r = await admin("POST", path);
+    expect(r.status).toBe(200);
+    expect(r.json.data.status).toBe("processing");
+    expect(await w.runPipelines()).toEqual(["private"]);
+    expect((await admin("GET", "/v1/media/admin/pipeline-failures")).json.data.failures).toEqual([]);
+    expect((await admin("POST", path)).status).toBe(409);
+  });
+
   it("a run for bytes that were replaced meanwhile does nothing", async () => {
     await upload("r.jpg", jpegWithGps(), "image/jpeg", { visibility: "private" });
     const v2 = jpegWithGps({ scan: new Uint8Array([9, 9, 9]) });

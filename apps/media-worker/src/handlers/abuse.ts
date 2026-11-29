@@ -9,6 +9,7 @@ import { ABUSE_CATEGORIES, type AbuseCase, type AbuseCategory } from "@saas/db/m
 import { audit, type Ctx } from "../ctx.js";
 import type { Env } from "../env.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
+import { kickPipeline, pipelineFor } from "./pipeline.js";
 import { filePublicId, libraryPublicId, orgPublicId } from "../ids.js";
 import { indexFor, IndexCallError } from "../index-do/client.js";
 import type { FileRow } from "../index-do/core.js";
@@ -214,4 +215,28 @@ export async function handleAdminPipelineFailures(ctx: Ctx, url: URL): Promise<R
     },
     ctx.requestId,
   );
+}
+
+/**
+ * POST /v1/media/admin/organizations/{org}/libraries/{lib}/files/{fil}/reprocess (PV-67): an operator replays a
+ * failed pipeline run from the failures list, without being a member of the library. Same steps as the library's
+ * own replay; audited as the operator.
+ */
+export async function handleAdminReprocess(ctx: Ctx, orgId: string, libraryId: string, fileId: string): Promise<Response> {
+  const denied = await requireOperator(ctx);
+  if (denied) return denied;
+  const lib = await ctx.repo.getLibrary(orgId, libraryId);
+  if (!lib.ok) return errorResponse("not_found", "Not found", 404, ctx.requestId);
+  try {
+    const f = await indexFor(ctx.env, { orgId, libraryId, actor: ctx.actor.subjectId }).call<FileRow>({ op: "reprocess", id: fileId, nowIso: ctx.now().toISOString() });
+    const { requireSafety } = await pipelineFor(ctx, orgId, f.mime, f.visibility);
+    await kickPipeline(ctx, orgId, libraryId, f, requireSafety, `o${ctx.now().getTime().toString(36)}`);
+    await ctx.repo.settlePipelineFailures(orgId, libraryId, fileId, "replayed", ctx.now());
+    await audit(ctx, lib.value, "media.admin.reprocess", `An operator replayed the pipeline for a file in library "${lib.value.name}"`, { fileId: filePublicId(fileId) });
+    return successResponse({ fileId: filePublicId(fileId), status: f.status }, ctx.requestId);
+  } catch (e) {
+    if (e instanceof IndexCallError && e.code === "not_found") return errorResponse("not_found", "Not found", 404, ctx.requestId);
+    if (e instanceof IndexCallError && e.code === "invalid_state") return errorResponse("conflict", e.message, 409, ctx.requestId);
+    throw e;
+  }
 }

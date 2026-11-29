@@ -713,5 +713,39 @@
         }
       ]
     }
+  },
+  "admin": {
+    "title": "平台管理",
+    "reports": "举报",
+    "failures": "失败的处理",
+    "teams": "团队",
+    "caseStatus": {
+      "open": "待处理",
+      "actioned": "已下架",
+      "dismissed": "已驳回"
+    },
+    "noReports": "这里没有举报。",
+    "reportsCount": "{n} 次举报",
+    "view": "查看（10 分钟）",
+    "takedown": "下架",
+    "dismiss": "驳回",
+    "reinstate": "恢复",
+    "notePrompt": "简短备注（仅运营人员可见）。",
+    "notePlaceholder": "原因",
+    "done": "完成",
+    "noFailures": "没有失败的处理。",
+    "file": "文件",
+    "step": "步骤",
+    "error": "错误",
+    "when": "时间",
+    "replay": "重新处理",
+    "replayed": "已开始重新处理",
+    "orgId": "团队 ID",
+    "reason": "原因",
+    "suspend": "暂停",
+    "unsuspend": "解除暂停",
+    "suspendConfirm": "暂停此团队？其文件将停止提供，且在解除前无法上传。",
+    "unsuspendConfirm": "解除此团队的暂停？",
+    "suspendNote": "暂停会停止团队所有库的文件提供和上传；不会删除任何内容。"
   }
 }

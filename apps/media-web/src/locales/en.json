@@ -713,5 +713,39 @@
         }
       ]
     }
+  },
+  "admin": {
+    "title": "Platform admin",
+    "reports": "Reports",
+    "failures": "Failed runs",
+    "teams": "Teams",
+    "caseStatus": {
+      "open": "Open",
+      "actioned": "Taken down",
+      "dismissed": "Dismissed"
+    },
+    "noReports": "No reports here.",
+    "reportsCount": "{n} report(s)",
+    "view": "View (10 min)",
+    "takedown": "Take down",
+    "dismiss": "Dismiss",
+    "reinstate": "Reinstate",
+    "notePrompt": "A short note for the record (shown to operators only).",
+    "notePlaceholder": "Why",
+    "done": "Done",
+    "noFailures": "No failed runs.",
+    "file": "File",
+    "step": "Step",
+    "error": "Error",
+    "when": "When",
+    "replay": "Replay",
+    "replayed": "Replay started",
+    "orgId": "Team id",
+    "reason": "Reason",
+    "suspend": "Suspend",
+    "unsuspend": "Lift suspension",
+    "suspendConfirm": "Suspend this team? Its files stop being served and it can't upload until the suspension is lifted.",
+    "unsuspendConfirm": "Lift this team's suspension?",
+    "suspendNote": "Suspension stops serving and uploads for every library in the team; nothing is deleted."
   }
 }

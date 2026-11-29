@@ -1,0 +1,28 @@
+# PV-67: PV11, the platform admin screen. Minted under milestone PV11; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-67
+spec:
+  goal: "A platform admin screen in the app at /admin for operators: the abuse report queue (view, take down, dismiss, reinstate, with notes), failed pipeline runs with replay (a new operator replay route that needs no library membership), and team suspension; 404/Not found for everyone else, and no menu link."
+  affects:
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/media-web
+    - default/pixvault/media-worker-tests
+    - default/pixvault/media-web-tests
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - apps/media-web/**
+    - tests/media-worker/**
+    - tests/media-web/**
+    - docs/ops/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "an operator replays a failed run from the failures list without being a library member; non-operators get 404 (test)"
+    - "the admin client calls the operator routes; the page isn't linked from the menu (test)"
+    - "on stage, a non-operator opening /admin sees Not found (deployed stage check)"
+  gates: []
