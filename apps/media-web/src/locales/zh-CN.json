@@ -78,7 +78,8 @@
     "random": "随机图 API",
     "presets": "图片处理预设，每行一个",
     "storage": "存储",
-    "developer": "开发者"
+    "developer": "开发者",
+    "import": "导入"
   },
   "members": {
     "title": "成员",
@@ -495,5 +496,43 @@
     "openConsole": "在组织管理中创建",
     "mcp": "MCP（AI 助手）",
     "mcpIntro": "让 AI 助手或智能体通过模型上下文协议使用此库：在密钥角色范围内列出、搜索、生成链接、上传、移动和删除文件。将以下内容加入你的 MCP 客户端配置。"
+  },
+  "imports": {
+    "title": "从其他图床导入",
+    "intro": "从你以前使用的自托管图床迁移文件：其备份文件列出文件，每个文件从该站点下载。旧站点上的任何内容都不会被修改。文件夹、名称和标签会一并带来；被屏蔽的文件以私有方式导入。",
+    "site": "旧站点地址",
+    "sitePlaceholder": "https://img.example.com",
+    "backup": "备份文件",
+    "backupHint": "旧图床“备份”页面（系统设置）导出的 .json 文件，最大 25 MB。",
+    "choose": "选择文件",
+    "label": "标签（可选）",
+    "start": "开始导入",
+    "files": "共列出 {n} 个文件",
+    "badFile": "这不是此导入工具能识别的备份文件",
+    "tooBig": "备份文件超过 25 MB",
+    "history": "导入记录",
+    "none": "暂无导入",
+    "cancel": "取消",
+    "cancelConfirm": "停止此导入？已导入的文件会保留。",
+    "failures": "未导入",
+    "status": {
+      "queued": "等待中",
+      "running": "导入中",
+      "succeeded": "完成",
+      "failed": "失败",
+      "canceled": "已取消"
+    },
+    "counts": "已导入 {imported} · 已存在 {deduplicated} · 跳过 {skipped} · 失败 {failed}，共 {total}",
+    "reasons": {
+      "external_link": "指向其他站点的链接（无文件可导入）",
+      "source_404": "站点已没有该文件",
+      "source_403": "站点未公开提供该文件",
+      "too_large": "超过 100 MB",
+      "redirected": "站点发生了重定向",
+      "unreachable": "站点无响应",
+      "name_taken": "同名文件过多",
+      "quota_exceeded": "团队存储已满",
+      "unsupported_type": "此库不接受该类型"
+    }
   }
 }

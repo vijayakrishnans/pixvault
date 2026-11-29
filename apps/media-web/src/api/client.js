@@ -177,6 +177,11 @@ export function createClient({ base = apiBase(), fetchImpl = (...a) => globalThi
       addComment: (org, id, fileId, body, mentions = []) => request("POST", `${lib(org, id)}/files/${encodeURIComponent(fileId)}/comments`, { body, mentions }),
       updateComment: (org, id, fileId, commentId, patch) => request("PATCH", `${lib(org, id)}/files/${encodeURIComponent(fileId)}/comments/${encodeURIComponent(commentId)}`, patch),
       deleteComment: (org, id, fileId, commentId) => request("DELETE", `${lib(org, id)}/files/${encodeURIComponent(fileId)}/comments/${encodeURIComponent(commentId)}`),
+      // Imports (PV10): one way, from another image host's backup file and site.
+      imports: (org, id) => request("GET", `${lib(org, id)}/imports`),
+      importStatus: (org, id, impId) => request("GET", `${lib(org, id)}/imports/${encodeURIComponent(impId)}`),
+      startImport: (org, id, body) => request("POST", `${lib(org, id)}/imports`, body),
+      cancelImport: (org, id, impId) => request("POST", `${lib(org, id)}/imports/${encodeURIComponent(impId)}/cancel`),
       // Library API keys (PV9): the secret comes back once, from createApiKey.
       apiKeys: (org, id) => request("GET", `${lib(org, id)}/api-keys`),
       createApiKey: (org, id, body) => request("POST", `${lib(org, id)}/api-keys`, body),

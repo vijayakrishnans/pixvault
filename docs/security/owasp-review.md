@@ -252,6 +252,11 @@ Each PR says which of these it touches and what it did:
 - **Data safety:** imported images go through the safety pipeline like any upload (location data removed); blocked files arrive private; nothing at the source is changed; re-runs don't duplicate.
 - **A09:** the report keeps the source id and a short reason code per failure (up to 100), never contents.
 
+### Import tab (PV-62): how the checklist was met
+- **A01:** shown to managers only; the API answers 404 to anyone else.
+- **Privacy:** the backup file is read in the browser only to check its shape and count its files, sent once with the request, and dropped from the page afterwards; it isn't stored in the browser.
+- **A03:** source ids, labels and reasons are rendered as text; unknown reason codes are shown as codes.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

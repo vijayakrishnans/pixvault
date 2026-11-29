@@ -1,0 +1,26 @@
+# PV-62: PV10, the Import tab. Minted under milestone PV10; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-62
+spec:
+  goal: "An Import tab in library settings for managers: pick the old image host's backup file (checked and counted in the browser), give the old site's address, start; watch progress and counts, cancel, and read why files didn't come over. The app ships no upstream names: it sends the neutral source name host-backup, which the server accepts."
+  affects:
+    - default/pixvault/media-web
+    - default/pixvault/media-worker
+    - default/pixvault/media-web-tests
+    - default/pixvault/media-worker-tests
+    - apps/media-web/**
+    - apps/media-worker/**
+    - tests/media-web/**
+    - tests/media-worker/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "the tab counts a backup's files the way the server does and refuses files that aren't backups (test)"
+    - "no upstream brand marks ship in the app (brand test)"
+    - "the server accepts host-backup as the same source (test)"
+    - "on stage, an import started from the tab finishes and its files and folders appear (deployed stage check)"
+  gates: []

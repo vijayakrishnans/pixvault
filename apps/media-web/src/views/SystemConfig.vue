@@ -130,6 +130,9 @@
         <el-tab-pane v-if="isManager" :label="$t('settings.storage')" name="storage" lazy>
           <StorageSettings :org="org" :lib="lib" />
         </el-tab-pane>
+        <el-tab-pane v-if="isManager" :label="$t('settings.import')" name="import" lazy>
+          <ImportSettings :org="org" :lib="lib" />
+        </el-tab-pane>
         <el-tab-pane v-if="library.myRole" :label="$t('settings.developer')" name="developer" lazy>
           <DeveloperSettings :org="org" :lib="lib" :my-role="library.myRole" />
         </el-tab-pane>
@@ -144,6 +147,7 @@ import { api } from "@/api/client";
 import AppShell from "@/components/AppShell.vue";
 import StorageSettings from "@/components/StorageSettings.vue";
 import DeveloperSettings from "@/components/DeveloperSettings.vue";
+import ImportSettings from "@/components/ImportSettings.vue";
 
 const lines = (s) =>
   String(s || "")
@@ -153,7 +157,7 @@ const lines = (s) =>
 
 export default {
   name: "LibrarySettings",
-  components: { AppShell, StorageSettings, DeveloperSettings },
+  components: { AppShell, StorageSettings, DeveloperSettings, ImportSettings },
   props: { org: { type: String, required: true }, lib: { type: String, required: true } },
   data: () => ({
     loading: true,

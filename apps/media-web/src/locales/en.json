@@ -78,7 +78,8 @@
     "random": "Random-image API",
     "presets": "Transform presets, one per line",
     "storage": "Storage",
-    "developer": "Developer"
+    "developer": "Developer",
+    "import": "Import"
   },
   "members": {
     "title": "Members",
@@ -495,5 +496,43 @@
     "openConsole": "Create one in Org admin",
     "mcp": "MCP (AI assistants)",
     "mcpIntro": "Let an AI assistant or agent work with this library through the Model Context Protocol: list, search, link, upload, move and trash files, within the key's role. Add this to your MCP client's config."
+  },
+  "imports": {
+    "title": "Import from another image host",
+    "intro": "Bring files over from a self-hosted image host you used before: its backup file lists the files, and each one is downloaded from the host's site. Nothing on the old site is changed. Folders, names and tags come along; blocked files arrive private.",
+    "site": "The old site's address",
+    "sitePlaceholder": "https://img.example.com",
+    "backup": "Backup file",
+    "backupHint": "The .json file from the old host's Backup page (system settings), up to 25 MB.",
+    "choose": "Choose file",
+    "label": "Label (optional)",
+    "start": "Start import",
+    "files": "{n} files listed",
+    "badFile": "That isn't a backup file this importer understands",
+    "tooBig": "The backup file is larger than 25 MB",
+    "history": "Imports",
+    "none": "No imports yet",
+    "cancel": "Cancel",
+    "cancelConfirm": "Stop this import? Files already brought in stay.",
+    "failures": "Not imported",
+    "status": {
+      "queued": "Waiting",
+      "running": "Importing",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    },
+    "counts": "{imported} imported · {deduplicated} already here · {skipped} skipped · {failed} failed, of {total}",
+    "reasons": {
+      "external_link": "a link to another site (no file to bring)",
+      "source_404": "the site no longer has it",
+      "source_403": "the site doesn't serve it publicly",
+      "too_large": "larger than 100 MB",
+      "redirected": "the site redirected",
+      "unreachable": "the site didn't answer",
+      "name_taken": "too many files with this name",
+      "quota_exceeded": "your team's storage is full",
+      "unsupported_type": "this library doesn't accept the type"
+    }
   }
 }

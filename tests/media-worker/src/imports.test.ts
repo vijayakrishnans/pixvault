@@ -121,6 +121,13 @@ describe("importing from ImgBed", () => {
     expect([...w.bucket.objects.keys()].some((k) => k.includes("/imports/"))).toBe(false);
   });
 
+  it("the app's neutral source name works the same", async () => {
+    const inst = fixtureInstance();
+    const r = await start(inst.backup, { source: "host-backup" });
+    expect(r.status).toBe(202);
+    expect(r.json.data.import.source).toBe("imgbed-export");
+  });
+
   it("running the same backup again brings nothing in twice, and the pipeline keeps imported tags", async () => {
     const inst = fixtureInstance();
     await start(inst.backup);
@@ -161,6 +168,7 @@ describe("importing from ImgBed", () => {
     expect((await start({ nope: true })).json.error.details.fields.backup).toBeDefined();
     expect((await start({ data: { files: {} } })).json.error.details.fields.backup).toBeDefined();
     expect((await start(inst.backup, {}, editor)).status).toBe(404);
+    expect((await start(inst.backup, { source: "dropbox" })).json.error.details.fields.source).toBeDefined();
     expect((await start(inst.backup)).status).toBe(202);
     expect((await start(inst.backup)).json.error.code).toBe("import_running");
   });
