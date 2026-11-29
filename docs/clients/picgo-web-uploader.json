@@ -1,0 +1,16 @@
+{
+  "picBed": {
+    "uploader": "web-uploader",
+    "current": "web-uploader",
+    "web-uploader": {
+      "url": "https://API_HOST/upload?uploadNameType=default",
+      "paramName": "file",
+      "jsonPath": "0.src",
+      "customHeader": "{\"Authorization\":\"Bearer pvk_YOUR_LIBRARY_KEY\"}",
+      "customBody": "{}"
+    }
+  },
+  "picgoPlugins": {
+    "picgo-plugin-web-uploader": true
+  }
+}

@@ -214,6 +214,34 @@ describe("api-edge media facade", () => {
     expect(media.calls).toHaveLength(1);
   });
 
+  it("/upload (PV-52): takes the key from a header or authCode, forwards only its hash, and drops authCode from the URL", async () => {
+    const key = "pvk_" + "B".repeat(43);
+    for (const [url, headers] of [
+      [`https://edge/upload?authCode=${key}&uploadFolder=a`, {}],
+      ["https://edge/upload?uploadFolder=a", { authorization: `Bearer ${key}` }],
+      ["https://edge/upload?uploadFolder=a", { authcode: key }],
+    ] as const) {
+      const id = identity();
+      const media = fetcher(() => Response.json([{ src: "https://x/y.png" }]));
+      const res = await handleMediaRoute(new Request(url, { method: "POST", headers, body: "x" }), { IDENTITY_WORKER: id.fetcher, MEDIA_WORKER: media.fetcher, ENVIRONMENT: "test" }, "req_u", "/upload");
+      expect(res.status).toBe(200);
+      expect(id.calls).toHaveLength(0);
+      const call = media.calls[0]!;
+      expect(call.url).toBe("https://media.internal/v1/media/compat/upload?uploadFolder=a");
+      const h = new Headers(call.init.headers);
+      expect(h.get("x-actor-subject-type")).toBe("library_key");
+      expect(h.get("x-actor-subject-id")).toBe(await libraryKeyHash(key));
+      expect(JSON.stringify([...h]) + call.url).not.toContain(key);
+    }
+    const media = fetcher(() => Response.json({}));
+    const bad = await handleMediaRoute(new Request("https://edge/upload?authCode=nope", { method: "POST", body: "x" }), { IDENTITY_WORKER: identity().fetcher, MEDIA_WORKER: media.fetcher, ENVIRONMENT: "test" }, "req_u2", "/upload");
+    expect(bad.status).toBe(401);
+    expect(await bad.json()).toMatchObject({ code: "unauthenticated" });
+    expect(media.calls).toHaveLength(0);
+    const get = await handleMediaRoute(new Request("https://edge/upload"), { IDENTITY_WORKER: identity().fetcher, MEDIA_WORKER: media.fetcher, ENVIRONMENT: "test" }, "req_u3", "/upload");
+    expect(get.status).toBe(405);
+  });
+
   it("streams a part's raw bytes through to media-worker", async () => {
     const media = fetcher(() => Response.json({ data: {}, meta: { requestId: "r", cursor: null } }));
     const path = `/v1/organizations/${ORG}/libraries/${LIB}/uploads/ups_1/parts/1`;

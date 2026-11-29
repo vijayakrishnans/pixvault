@@ -60,6 +60,9 @@ const ORG_MEDIA_USAGE_RE = /^\/v1\/organizations\/[^/]+\/media-usage$/;
 const MEDIA_LIBRARIES = "/v1/media/libraries";
 const MEDIA_ACCEPT = "/v1/media/invitations/accept";
 const MEDIA_NOTIFICATIONS = "/v1/media/notifications";
+// The upload API existing image-host clients speak (PV-52): a library API key only, from the Authorization header,
+// an `authCode` header, or the `authCode` query parameter (ImgBed's clients send it there).
+const COMPAT_UPLOAD = "/upload";
 const MEDIA_NOTIFICATIONS_READ = "/v1/media/notifications/read";
 // Platform operators (media-worker checks media_platform_operators; anyone else gets 404). The abuse intake
 // (/v1/media/abuse-reports) is deliberately absent: only serve-worker reaches it.
@@ -117,6 +120,7 @@ const ALLOWED: ReadonlyArray<[RegExp | string, ReadonlySet<string>]> = [
   [MEDIA_LIBRARIES, new Set(["GET"])],
   [MEDIA_ACCEPT, new Set(["POST"])],
   [MEDIA_NOTIFICATIONS, new Set(["GET"])],
+  [COMPAT_UPLOAD, new Set(["POST"])],
   [MEDIA_NOTIFICATIONS_READ, new Set(["POST"])],
   [MEDIA_ADMIN_CASES, new Set(["GET"])],
   [MEDIA_ADMIN_CASE_RE, new Set(["POST"])],
@@ -165,6 +169,8 @@ export async function handleMediaRoute(
     return env.MEDIA_WORKER.fetch(new URL(pathname + url.search, "https://media.internal").toString(), { method: "GET", headers });
   }
 
+  if (pathname === COMPAT_UPLOAD) return handleCompatUpload(request, env, requestId);
+
   // Upload traffic (sessions, parts, commits) has its own budget: a 2 GB file is 60 part requests.
   const family = /\/uploads(\/|$)/.test(pathname) ? "media_upload" : "media";
   return replayOrExecute(request, requestId, env, family, async () => {
@@ -209,6 +215,43 @@ export async function handleMediaRoute(
       return withEdgeTimings(res, requestId, "edge.media", timings);
     } catch {
       return errorResponse("internal_error", "Media service unavailable", 503, requestId);
+    }
+  });
+}
+
+/** ImgBed's error shape, which its clients show: `{ code, error }`. */
+function compatError(status: number, code: string, error: string): Response {
+  return Response.json({ code, error }, { status, headers: { "cache-control": "no-store" } });
+}
+
+async function handleCompatUpload(request: Request, env: Env, requestId: string): Promise<Response> {
+  const url = new URL(request.url);
+  const key = bearerToken(request.headers.get("authorization")) ?? request.headers.get("authcode") ?? url.searchParams.get("authCode") ?? "";
+  if (!LIBRARY_KEY_RE.test(key)) return compatError(401, "unauthenticated", "A library API key (pvk_…) is required");
+  if (!env.MEDIA_WORKER) return compatError(503, "unavailable", "Media service unavailable");
+  // The key never travels further in the URL; the rate limit keys on it like any bearer.
+  url.searchParams.delete("authCode");
+  const headers = new Headers(request.headers);
+  headers.set("authorization", `Bearer ${key}`);
+  headers.delete("authcode");
+  // duplex: Node needs it for a streamed body (Workers ignore it).
+  const keyed = new Request(url.toString(), { method: request.method, headers, body: request.body, duplex: "half" } as RequestInit);
+  return replayOrExecute(keyed, requestId, env, "media_upload", async () => {
+    const h = new Headers();
+    h.set("x-request-id", requestId);
+    h.set("x-actor-subject-id", await libraryKeyHash(key));
+    h.set("x-actor-subject-type", LIBRARY_KEY_SUBJECT);
+    h.set("x-actor-email", "");
+    const ct = request.headers.get("content-type");
+    if (ct) h.set("content-type", ct);
+    const cl = request.headers.get("content-length");
+    if (cl) h.set("content-length", cl);
+    const target = new URL(`/v1/media/compat/upload${url.search}`, "https://media.internal");
+    try {
+      const res = await env.MEDIA_WORKER!.fetch(target.toString(), { method: "POST", headers: h, body: keyed.body });
+      return new Response(res.body, { status: res.status, headers: res.headers });
+    } catch {
+      return compatError(503, "unavailable", "Media service unavailable");
     }
   });
 }

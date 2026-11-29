@@ -1,0 +1,17 @@
+{
+  "Version": "16.0.0",
+  "Name": "Pixvault",
+  "DestinationType": "ImageUploader, FileUploader",
+  "RequestMethod": "POST",
+  "RequestURL": "https://API_HOST/upload",
+  "Headers": {
+    "Authorization": "Bearer pvk_YOUR_LIBRARY_KEY"
+  },
+  "Parameters": {
+    "uploadNameType": "default"
+  },
+  "Body": "MultipartFormData",
+  "FileFormName": "file",
+  "URL": "{json:[0].src}",
+  "ErrorMessage": "{json:error}"
+}

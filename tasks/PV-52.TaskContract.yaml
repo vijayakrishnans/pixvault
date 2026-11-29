@@ -1,0 +1,29 @@
+# PV-52: PV9, the image-host upload API and client configs. Minted under milestone PV9; this file is its contract.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-52
+spec:
+  goal: "The upload API image-host clients already speak: POST /upload with a multipart file and a library API key (Authorization, authCode header or query), ImgBed's uploadFolder, uploadNameType, responseFormat options and [{src}] response, through the same upload session, quota, cap and pipeline as the app. Ready-made ShareX, PicGo, uPic and curl configs in docs/clients, each replayed by a test."
+  affects:
+    - default/pixvault/media-worker
+    - default/pixvault/api-edge
+    - default/pixvault/media-worker-tests
+    - default/pixvault/api-edge-tests
+    - apps/media-worker/**
+    - apps/api-edge/**
+    - tests/media-worker/**
+    - tests/api-edge/**
+    - docs/clients/**
+    - docs/security/**
+    - specs/epics/pixvault-team-media/**
+    - ai/context/**
+    - tasks/**
+  doneWhen:
+    - "each documented client config uploads and finds the link at its configured result path (test)"
+    - "uploadNameType, uploadFolder (with traversal neutralised) and responseFormat follow ImgBed's contract (test)"
+    - "private files return a signed link with its expiry (test)"
+    - "chunked requests, bad keys and keys that can't upload get ImgBed-shaped errors (test)"
+    - "api-edge takes the key from a header or authCode, forwards only its hash and drops authCode from the URL (test)"
+    - "a deployed stage upload through /upload returns a working link (stage check)"
+  gates: []
