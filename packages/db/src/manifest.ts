@@ -273,5 +273,14 @@ export const manifest: MigrationManifest = {
       description:
         "Library API keys (PV9): hashed, library-scoped keys with a role cap",
     },
+    {
+      id: "300_media_notifications",
+      context: "media",
+      path: "300_media_notifications/up.sql",
+      checksum:
+        "8c998ceb2800100f3c156475e380cae4a966a97a2d61ce7f7286c43d59998474",
+      description:
+        "In-app notifications (PV-51): mentions, library roles and upload-link arrivals",
+    },
   ],
 };

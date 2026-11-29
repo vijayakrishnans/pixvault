@@ -12,6 +12,7 @@ import { authorizeOnLibrary, loadFacts } from "../access.js";
 import { audit, type Ctx } from "../ctx.js";
 import { errorResponse, successResponse, validationError } from "../http.js";
 import { actorUuid, invitationPublicId, libraryPublicId } from "../ids.js";
+import { notify, recipientOf } from "./notifications.js";
 import { fetchAuthorizationContext } from "../membership-client.js";
 import { loadAuthorized, toPublicLibrary } from "./libraries.js";
 
@@ -117,6 +118,19 @@ export async function handlePutMember(
     at: ctx.now(),
   });
   if (!saved.ok) return errorResponse("internal_error", "Service unavailable", 503, ctx.requestId);
+  if (principalId !== ctx.actor.subjectId) {
+    await notify(ctx, [{
+      orgId,
+      libraryId,
+      recipient: recipientOf(principalId),
+      kind: "library_role",
+      actor: actorUuid(ctx.actor.subjectId),
+      fileId: null,
+      data: { libraryName: a.lib.name, role, actorName: ctx.actor.email || null },
+      dedupeKey: `role:${crypto.randomUUID()}`,
+      at: ctx.now(),
+    }]);
+  }
   await audit(ctx, a.lib, "library.member.updated", `Set ${principalKind} role to ${role} in library "${a.lib.name}"`, {
     principalId,
     principalKind,

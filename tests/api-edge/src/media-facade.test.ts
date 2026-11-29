@@ -51,6 +51,8 @@ describe("api-edge media facade", () => {
     [`/v1/organizations/${ORG}/libraries/${LIB}/invitations/lbi_x`],
     ["/v1/media/libraries"],
     ["/v1/media/invitations/accept"],
+    ["/v1/media/notifications"],
+    ["/v1/media/notifications/read"],
     [`/v1/organizations/${ORG}/libraries/${LIB}/uploads`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/uploads/ups_1`],
     [`/v1/organizations/${ORG}/libraries/${LIB}/uploads/ups_1/parts/12`],

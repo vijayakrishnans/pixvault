@@ -5,6 +5,7 @@ import type {
   ShareLink,
   UploadLink,
   ApiKey,
+  MediaNotification,
   UploadLinkLimits,
   AbuseCase,
   PipelineFailure,
@@ -98,6 +99,27 @@ function toStorageBackend(row: Row): StorageBackend {
     lastCheckAt: row.last_check_at == null ? null : String(row.last_check_at),
     lastError: row.last_error == null ? null : String(row.last_error),
     ...(row.created_at == null ? {} : { createdAt: String(row.created_at) }),
+  };
+}
+
+function toNotification(r: Row): MediaNotification {
+  let data: Record<string, unknown> = {};
+  try {
+    data = JSON.parse(String(r.data_json ?? "{}")) as Record<string, unknown>;
+  } catch {
+    data = {};
+  }
+  return {
+    id: String(r.id),
+    orgId: String(r.org_id),
+    libraryId: String(r.library_id),
+    recipient: String(r.recipient),
+    kind: String(r.kind) as MediaNotification["kind"],
+    actor: r.actor == null ? null : String(r.actor),
+    fileId: r.file_id == null ? null : String(r.file_id),
+    data,
+    createdAt: String(r.created_at),
+    readAt: r.read_at == null ? null : String(r.read_at),
   };
 }
 
@@ -796,6 +818,61 @@ export function createMediaRepository(executor: SqlExecutor): MediaRepository {
         return { ok: true, value: true };
       } catch {
         return internal("Failed to retire the storage backend");
+      }
+    },
+
+    async addNotifications(inputs) {
+      if (!inputs.length) return { ok: true, value: 0 };
+      try {
+        const statements: SqlStatement[] = inputs.map((n) => ({
+          text: `INSERT INTO media_notifications (id, org_id, library_id, recipient, kind, actor, file_id, data_json, dedupe_key, created_at)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                ON CONFLICT (dedupe_key) DO ${n.bump
+                  ? "UPDATE SET data_json = json_set(media_notifications.data_json, '$.count', COALESCE(json_extract(media_notifications.data_json, '$.count'), 1) + 1), created_at = excluded.created_at, read_at = NULL"
+                  : "NOTHING"}`,
+          params: [crypto.randomUUID(), n.orgId, n.libraryId, n.recipient, n.kind, n.actor, n.fileId, JSON.stringify(n.bump ? { count: 1, ...n.data } : n.data), n.dedupeKey, n.at.toISOString()],
+        }));
+        await executeBatch(executor, statements);
+        return { ok: true, value: inputs.length };
+      } catch {
+        return internal("Failed to add notifications");
+      }
+    },
+
+    async listNotifications(recipient, since, before, limit) {
+      try {
+        const r = await executor.execute<Row>(
+          `SELECT * FROM media_notifications WHERE recipient = $1 AND created_at > $2 AND ($3 IS NULL OR created_at < $3)
+           ORDER BY created_at DESC LIMIT $4`,
+          [recipient, since.toISOString(), before, Math.min(200, Math.max(1, limit))],
+        );
+        return { ok: true, value: r.rows.map(toNotification) };
+      } catch {
+        return internal("Failed to list notifications");
+      }
+    },
+
+    async markNotificationsRead(recipient, ids, at) {
+      try {
+        if (ids && !ids.length) return { ok: true, value: 0 };
+        const r = ids
+          ? await executor.execute(
+              `UPDATE media_notifications SET read_at = $2 WHERE recipient = $1 AND read_at IS NULL AND id IN (SELECT value FROM json_each($3)) RETURNING id`,
+              [recipient, at.toISOString(), JSON.stringify(ids)],
+            )
+          : await executor.execute(`UPDATE media_notifications SET read_at = $2 WHERE recipient = $1 AND read_at IS NULL RETURNING id`, [recipient, at.toISOString()]);
+        return { ok: true, value: r.rowCount };
+      } catch {
+        return internal("Failed to mark notifications read");
+      }
+    },
+
+    async pruneNotifications(recipient, olderThan) {
+      try {
+        const r = await executor.execute(`DELETE FROM media_notifications WHERE recipient = $1 AND created_at < $2 RETURNING id`, [recipient, olderThan.toISOString()]);
+        return { ok: true, value: r.rowCount };
+      } catch {
+        return internal("Failed to prune notifications");
       }
     },
 

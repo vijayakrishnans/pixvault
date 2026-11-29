@@ -224,6 +224,11 @@ export interface MediaRepository {
   /** Count one download if the link is live and under its limit; false when the limit is reached. */
   consumeShareDownload(id: string, at: Date): Promise<MediaResult<boolean>>;
   // upload links (PV6)
+  addNotifications(inputs: NotificationInput[]): Promise<MediaResult<number>>;
+  /** Newest first, created after `since`, before the `before` cursor if given. */
+  listNotifications(recipient: string, since: Date, before: string | null, limit: number): Promise<MediaResult<MediaNotification[]>>;
+  markNotificationsRead(recipient: string, ids: string[] | null, at: Date): Promise<MediaResult<number>>;
+  pruneNotifications(recipient: string, olderThan: Date): Promise<MediaResult<number>>;
   createApiKey(input: ApiKeyInput): Promise<MediaResult<ApiKey>>;
   listApiKeys(orgId: string, libraryId: string): Promise<MediaResult<ApiKey[]>>;
   countActiveApiKeys(orgId: string, libraryId: string, at: Date): Promise<MediaResult<number>>;
@@ -248,6 +253,35 @@ export interface UploadLinkLimits {
   maxTotalBytes: number;
   /** MIME patterns like "image/*" or "application/pdf"; empty means any type the library allows. */
   allowedTypes: string[];
+}
+
+/** An in-app notification (PV-51). `data` is display text only. */
+export type NotificationKind = "comment_mention" | "library_role" | "upload_received";
+export interface MediaNotification {
+  id: string;
+  orgId: string;
+  libraryId: string;
+  recipient: string;
+  kind: NotificationKind;
+  actor: string | null;
+  fileId: string | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface NotificationInput {
+  orgId: string;
+  libraryId: string;
+  recipient: string;
+  kind: NotificationKind;
+  actor: string | null;
+  fileId: string | null;
+  data: Record<string, unknown>;
+  /** Same key → one row. With `bump`, a repeat adds 1 to data.count and marks it unread again; otherwise it's ignored. */
+  dedupeKey: string;
+  bump?: boolean;
+  at: Date;
 }
 
 /** A library API key (PV9). Only the hash of the secret is stored. */

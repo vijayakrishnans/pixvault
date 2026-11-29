@@ -198,6 +198,12 @@ Each PR says which of these it touches and what it did:
 - **A02/A07:** the test takes keys only from the environment; the runbook's local keys are throwaway values for a loopback server; the test asserts the secret never appears in a response.
 - **A10:** loopback endpoints are accepted only through the test's own `ALLOW_TEST_ENDPOINTS` switch; deployed storage-workers still refuse them (unchanged, covered by `storage-api.test.ts`).
 
+### In-app notifications (PV-51): how the checklist was met
+- **A01:** `GET /v1/media/notifications` returns only the caller's own (by their user id); marking read is scoped to the caller, so someone else's id marks nothing. Notifications about a library the caller can no longer read (or an archived one) are hidden, so a former member doesn't keep seeing file names. Service principals and library keys get 404/401.
+- **A03/XSS:** names and excerpts are rendered as text by Vue, never as HTML.
+- **A04:** reads page 30 at a time from the newest 100; upload-link arrivals fold into one row per link per hour; writes are idempotent by a dedupe key.
+- **Privacy:** rows hold display text only (file and library names, a 140-character excerpt), never contents or links with secrets; they're pruned after 90 days.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

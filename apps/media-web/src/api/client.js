@@ -94,6 +94,11 @@ export function createClient({ base = apiBase(), fetchImpl = (...a) => globalThi
       create: (name, slug) => request("POST", "/v1/organizations", slug ? { name, slug } : { name }),
       members: (org) => request("GET", `/v1/organizations/${encodeURIComponent(org)}/members`),
     },
+    // In-app notifications (PV-51): the caller's own, across teams.
+    notifications: {
+      list: (before) => request("GET", `/v1/media/notifications${before ? `?before=${encodeURIComponent(before)}` : ""}`),
+      read: (ids) => request("POST", "/v1/media/notifications/read", ids === "all" ? { all: true } : { ids }),
+    },
     libraries: {
       list: (org) => request("GET", lib(org)),
       create: (org, input) => request("POST", lib(org), input),

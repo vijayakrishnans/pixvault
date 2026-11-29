@@ -1,6 +1,9 @@
 export type {
   StorageBackendInput,
   ApiKey,
+  MediaNotification,
+  NotificationInput,
+  NotificationKind,
   ApiKeyInput,
   ApiKeyRole,
   UploadLink,

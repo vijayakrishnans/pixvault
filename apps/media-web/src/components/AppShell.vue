@@ -58,6 +58,7 @@
         <button type="button" class="menu-btn" aria-label="Menu" @click="menuOpen = !menuOpen"><el-icon><Menu /></el-icon></button>
         <div class="top-title"><slot name="title" /></div>
         <div class="top-actions">
+          <NotificationBell />
           <LanguageSwitcher />
           <ToggleDark />
         </div>
@@ -72,11 +73,12 @@ import { mapState } from "vuex";
 import PvLogo from "./Logo.vue";
 import ToggleDark from "./ToggleDark.vue";
 import LanguageSwitcher from "./LanguageSwitcher.vue";
+import NotificationBell from "./NotificationBell.vue";
 import { resetBootstrap } from "@/router";
 
 export default {
   name: "AppShell",
-  components: { PvLogo, ToggleDark, LanguageSwitcher },
+  components: { PvLogo, ToggleDark, LanguageSwitcher, NotificationBell },
   data: () => ({ menuOpen: false }),
   computed: {
     ...mapState(["orgs", "orgId", "libraries", "guestLibraries", "user"]),
