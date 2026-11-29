@@ -145,6 +145,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-57: `@saas/contracts/openapi` served at /api/v1/openapi.json; edge `/api/v1/libraries/*` → media-worker `/v1/media/api/libraries/*` → re-route with `deps.keyActor`; `contract.test.ts` covers every operation.
 - PV-58 file webhooks: `file-events.ts` appendEvent (no audit) from uploads/files/uploadlinks/pipeline; Developer tab subscribes org endpoints (console makes endpoints; no subscription UI there).
 - PV-59 MCP: edge `/mcp` → media-worker `/v1/media/mcp` (`handlers/mcp.ts`, TOOLS over existing handlers, stateless JSON-RPC, protocol 2025-06-18).
+- PV9 ✅ 2026-11-29 (PV-60 closes it). Next: PV10 import (PV8 waits for the domain, W-6).
 
 ## Open risks and deferred items
 
