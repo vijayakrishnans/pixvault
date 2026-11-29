@@ -211,6 +211,11 @@ Each PR says which of these it touches and what it did:
 - **A04:** 50 MB per request (checked from Content-Length before reading and again on the file), the key's rate limit, the plan's quotas and the library's type and size rules.
 - **A08:** the server hashes the bytes and the commit verifies them, as for any upload.
 
+### Developer tab (PV-53): how the checklist was met
+- **A01:** the role choices stop at the person's own role (the server enforces the same rule, PV-49); non-managers see only their own keys.
+- **A02/A07 secrets in the browser:** the secret appears once in a dialog that clears it on close; it's never written to local or session storage, a URL, or the configs (which keep a placeholder; a test checks no config holds a key-shaped string).
+- **A03:** labels and configs are rendered as text.
+
 ### Ahead: what the next milestones must design in
 - **PV6, sharing (remaining):**
   - share and upload-link tokens are 256-bit random and stored hashed;

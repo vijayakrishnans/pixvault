@@ -138,6 +138,7 @@ orunbase `fe17c72a`, software-factory `ac5be085` (same as the brief), pr-provena
 - PV-50: opt-in `byo-real-s3.test.ts` (PV_S3_* env) passes against SeaweedFS 3.80 in Docker (MinIO images gone); W-9 resolved; W-1/W-2 deferred (open source).
 - PV-51 in-app notifications: `media_notifications` (300), `handlers/notifications.ts` (notify/visible), hooks in comments/members/uploadlinks; app `NotificationBell.vue` polls 60 s. Repository UPDATE/DELETE need RETURNING for rowCount.
 - PV-52 `/upload` (ImgBed contract): api-edge `handleCompatUpload` (authCode → bearer, stripped) → media-worker `/v1/media/compat/upload` (`handlers/compat.ts`, reuses create/part/commit); configs in `docs/clients`, replayed by `compat.test.ts`.
+- PV-53 Developer tab: `components/DeveloperSettings.vue`, `utils/clientConfigs.js` (kept equal to docs/clients by `developer.test.mjs`).
 
 ## Open risks and deferred items
 
