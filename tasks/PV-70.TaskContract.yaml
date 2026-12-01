@@ -1,0 +1,15 @@
+# Task PV-70, minted in Orunbase with this contract inline.
+apiVersion: orun.io/v1
+kind: TaskContract
+metadata:
+  name: PV-70
+spec:
+  goal: "identity-worker is no longer reachable on its public workers.dev URL, so nobody can forge the actor headers its API-key routes trust."
+  affects:
+    - apps/identity-worker/wrangler.template.jsonc
+    - tests/config-worker/**
+    - tasks/**
+  doneWhen:
+    - "identity-worker sets workers_dev false on stage and prod; its workers.dev /health answers 404 after deploy"
+    - "a config test fails if any internal worker leaves workers_dev on for stage or prod"
+  gates: []
